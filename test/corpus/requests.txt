@@ -153,3 +153,31 @@ query { a }
       (method)
       (target)
       (body))))
+========================================
+URL without scheme that starts with a method name
+========================================
+GETTER.com/x
+
+###
+POSTGRES.local/api HTTP/1.1
+
+###
+GET	GETTER.com/x
+
+---
+
+(document
+  (section
+    (request
+      (target)))
+  (section
+    (separator)
+    (request
+      (target)
+      (http_version)))
+  (section
+    (separator)
+    (request
+      (method)
+      (target))))
+

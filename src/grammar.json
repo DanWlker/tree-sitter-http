@@ -951,21 +951,12 @@
             "type": "CHOICE",
             "members": [
               {
-                "type": "SEQ",
-                "members": [
-                  {
-                    "type": "FIELD",
-                    "name": "method",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "method"
-                    }
-                  },
-                  {
-                    "type": "PATTERN",
-                    "value": "[ \\t]+"
-                  }
-                ]
+                "type": "FIELD",
+                "name": "method",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "method"
+                }
               },
               {
                 "type": "BLANK"
@@ -1177,7 +1168,7 @@
         "value": 2,
         "content": {
           "type": "PATTERN",
-          "value": "GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT|GRAPHQL|WEBSOCKET|GRPC"
+          "value": "(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT|GRAPHQL|WEBSOCKET|GRPC)[ \\t]+"
         }
       }
     },

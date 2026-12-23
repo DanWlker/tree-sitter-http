@@ -186,7 +186,7 @@ export default grammar({
     request: ($) =>
       prec.right(
         seq(
-          optional(seq(field("method", $.method), WS)),
+          optional(field("method", $.method)),
           field("url", $.target),
           // Dynamic precedence: when the URL could also swallow `HTTP/1.1`, the version wins.
           optional(seq(WS, field("version", prec.dynamic(1, $.http_version)))),
@@ -216,13 +216,13 @@ export default grammar({
         field("diff", $.difference_file),
       ),
 
-    // shortcut: a method name followed by more URL text with no scheme ("GETTER.com/x") lexes
-    // as the method. Fix with an external scanner if it ever matters.
+    // The spec's `method required-whitespace`, as one token, so `GETTER.com/x` (no method,
+    // which the spec says means GET) stays a URL. The node's text ends in that whitespace.
     method: (_) =>
       token(
         prec(
           PREC.REQUEST_LINE,
-          /GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT|GRAPHQL|WEBSOCKET|GRPC/,
+          /(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT|GRAPHQL|WEBSOCKET|GRPC)[ \t]+/,
         ),
       ),
 
