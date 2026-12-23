@@ -20,6 +20,8 @@
 
 (file_variable
   name: (variable_name) @variable.member)
+(file_variable
+  value: (value) @string)
 "@" @punctuation.special
 
 [
@@ -30,6 +32,8 @@
 (run_target) @string.special
 (run_override
   name: (variable_name) @variable.parameter)
+(run_override
+  value: (value) @string)
 [
   "("
   ")"
