@@ -208,15 +208,20 @@
     }
   },
   {
+    "type": "message_action",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "message_separator",
     "named": true,
     "fields": {
-      "wait": {
+      "action": {
         "multiple": false,
         "required": false,
         "types": [
           {
-            "type": "wait_for_server",
+            "type": "message_action",
             "named": true
           }
         ]
@@ -690,10 +695,6 @@
   },
   {
     "type": "variable_name",
-    "named": true
-  },
-  {
-    "type": "wait_for_server",
     "named": true
   },
   {

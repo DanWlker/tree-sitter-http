@@ -1787,28 +1787,11 @@
             },
             {
               "type": "FIELD",
-              "name": "wait",
+              "name": "action",
               "content": {
-                "type": "ALIAS",
-                "content": {
-                  "type": "STRING",
-                  "value": "wait-for-server"
-                },
-                "named": true,
-                "value": "wait_for_server"
+                "type": "SYMBOL",
+                "name": "message_action"
               }
-            },
-            {
-              "type": "CHOICE",
-              "members": [
-                {
-                  "type": "PATTERN",
-                  "value": "[ \\t\\f]+"
-                },
-                {
-                  "type": "BLANK"
-                }
-              ]
             },
             {
               "type": "TOKEN",
@@ -1833,6 +1816,10 @@
           ]
         }
       ]
+    },
+    "message_action": {
+      "type": "PATTERN",
+      "value": "[^\\r\\n]+"
     },
     "response_handler": {
       "type": "SEQ",

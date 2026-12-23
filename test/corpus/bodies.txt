@@ -152,9 +152,9 @@ WEBSOCKET ws://h/ws
       body: (body
         (message_separator)
         (message_separator
-          wait: (wait_for_server))
+          action: (message_action))
         (message_separator
-          wait: (wait_for_server))))))
+          action: (message_action))))))
 
 ========================================|||
 Lone and literal braces
@@ -225,7 +225,7 @@ GET http://h
       url: (url))))
 
 ========================================|||
-=== followed by text is an error
+=== followed by any text is an action
 ========================================|||
 WEBSOCKET ws://h
 
@@ -238,11 +238,11 @@ b
 (document
   (section
     (request
-      (method)
-      (url)
-      (body
-        (ERROR
-          (directive_name))))))
+      method: (method)
+      url: (url)
+      body: (body
+        (message_separator
+          action: (message_action))))))
 
 ========================================|||
 ===text, >>x and >>!x with no space are body text

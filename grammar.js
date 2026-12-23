@@ -310,10 +310,11 @@ export default grammar({
     input_file: ($) =>
       seq(lineStart(/<[ \t\f]+/, "<"), field("path", $.path), NL),
 
-    // WebSocket messages: a line that is only `===` or `=== wait-for-server`. Anything else
-    // after `=== ` is a parse error: ijhttp sends `=== ` and silently drops the rest of the
-    // body. `===text` with no space is body text, as in ijhttp. ijhttp also treats `===` lines
-    // as separators in other requests' bodies, joining them to the line before; we don't.
+    // WebSocket messages: a line that is only `===`, or `=== <action>` such as
+    // `=== wait-for-server`. The reader checks the action: ijhttp only knows `wait-for-server`,
+    // and for anything else sends `=== ` and silently drops the rest of the body. `===text`
+    // with no space is body text, as in ijhttp. ijhttp also treats `===` lines as separators in
+    // other requests' bodies, joining them to the line before; we don't.
     message_separator: ($) =>
       choice(
         // The newline is in the token: with no lookahead, it's how "only `===` on the line" is
@@ -321,11 +322,12 @@ export default grammar({
         lineStart(/===[ \t\f]*(\r?\n|\r)/, "==="),
         seq(
           lineStart(/===[ \t\f]+/, "==="),
-          field("wait", alias("wait-for-server", $.wait_for_server)),
-          optional(WS),
+          field("action", $.message_action),
           NL,
         ),
       ),
+
+    message_action: (_) => /[^\r\n]+/,
 
     response_handler: ($) =>
       seq(lineStart(/>[ \t\f]+/, ">"), $._script_or_path, NL),

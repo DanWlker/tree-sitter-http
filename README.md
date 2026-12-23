@@ -47,31 +47,48 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 ### Comments and directives
 
 11. **`# @name value`, `# @name = value` and `# @name` are directives.** Any other line starting with `# @` or `// @` is a comment: `# @todo: fix this`, `# @`, `// @see(http://x)`, `# @name: x`. ijhttp differs on the last kind: it reads `# @name: x` as a directive with the value `: x`, and ignores directive names it doesn't know.
-12. **No comments in bodies.** In a body, `#` and `//` lines are body text and are sent, including at the very start of the body. The spec contradicts itself (§2.4 allows body comments, but its body grammar has no way to tell a comment from data, and no escape). ijhttp drops comment lines before the first body line, and multipart comment lines before each part's content. Sending everything as written means a body can start with `//` or `#` without needing `< file`.
+12. **Where comments are allowed.** A `#` or `//` line is a comment:
+    - before a request (at the top of the file or after `###`), among `@var`, `import`, `run` and script lines;
+    - between the request line and the first header, and between headers;
+    - after a `>` handler or a `>>` / `>>!` / `<>` line, and between those lines.
+
+    It is **not** a comment, and is read as part of something else, in these places:
+    - in the body, including its first line, and between the body and the first handler: body text (decision 13);
+    - at the end of a line: `Accept: a # x` has the value `a # x`; the same holds for URLs, `@var` values and other values;
+    - between a URL line and its indented continuation: a parse error;
+    - after `###` on the same line: `### name # x` makes all of `name # x` the request's name;
+    - inside `{% %}`: that's JavaScript, so `//` there is a JavaScript comment.
+13. **No comments in bodies.** In a body, `#` and `//` lines are body text and are sent, including at the very start of the body. The spec contradicts itself (§2.4 allows body comments, but its body grammar has no way to tell a comment from data, and no escape). ijhttp drops comment lines before the first body line, and multipart comment lines before each part's content. Sending everything as written means a body can start with `//` or `#` without needing `< file`.
 
 ### Body
 
-13. **The body starts after the blank line and ends at a line starting with `> `, `>> `, `>>! `, `<> `, or at `###`.** Each marker needs its space, so `>y`, `>>y` and `>>!z` are text, as in ijhttp. A body line that happens to start with `> ` ends the body; put such content in a file and use `< file`.
-14. **After a handler or redirect, only more response lines, comments and blank lines may follow.** Text after them is a parse error. ijhttp silently drops it.
-15. **`@x`, `<x` (no space), `=x` and `import …` lines in a body are text.** For `=x`, ijhttp cuts the body there; this grammar keeps the line.
-16. **`< path` in a body is an input file.** Where it goes and how its bytes join the text is the reader's job.
-17. **`{{…}}` in any text is a variable,** including `{{}}` and `{{ }}`. What to send for an empty or undefined variable is the reader's choice. ijhttp sends both as written.
-18. **The body's kind is not decided here.** Multipart, form-urlencoded and others all parse as the same text-with-variables body. The reader decides from `Content-Type` (which can be a variable), including multipart boundaries and form newline handling.
+14. **The body starts after the blank line and ends at a line starting with `> `, `>> `, `>>! `, `<> `, or at `###`.** Each marker needs its space, so `>y`, `>>y` and `>>!z` are text, as in ijhttp. A body line that happens to start with `> ` ends the body; put such content in a file and use `< file`.
+15. **After a handler or redirect, only more response lines, comments and blank lines may follow.** Text after them is a parse error. ijhttp silently drops it.
+16. **`@x`, `<x` (no space), `=x` and `import …` lines in a body are text.** For `=x`, ijhttp cuts the body there; this grammar keeps the line.
+17. **`< path` in a body is an input file.** Where it goes and how its bytes join the text is the reader's job.
+18. **`{{…}}` in any text is a variable,** including `{{}}` and `{{ }}`. What to send for an empty or undefined variable is the reader's choice. ijhttp sends both as written.
+19. **The body's kind is not decided here.** Multipart, form-urlencoded and others all parse as the same text-with-variables body. The reader decides from `Content-Type` (which can be a variable), including multipart boundaries and form newline handling.
 
 ### WebSocket messages
 
-19. **`===` message separators exist only in `WEBSOCKET` request bodies.** A line that is only `===` separates messages; `=== wait-for-server` waits for a server message. Anything else after `=== ` is a parse error. `===text` with no space is text. In other bodies, including `GRAPHQL ws://…`, a `===` line is text, as the spec says (§3.2.3 has no `===`). ijhttp treats `===` as a separator in every body: in a POST it joins `===` to the line before (`Title\n===` becomes `Title===`), and in a GraphQL body it silently drops everything after the first `===`.
-20. **The `===` token includes its newline.** With no lookahead, that's the only way to say "this line is just `===`" without also matching `===text`.
+20. **`===` message separators exist only in `WEBSOCKET` request bodies.** A line that is only `===` separates messages. `=== <action>` is a separator with an action, such as `=== wait-for-server`, which waits for a server message. Any action parses; the reader reports unknown ones (ijhttp only knows `wait-for-server`, and for anything else sends `=== ` and silently drops the rest of the body). `===text` with no space is text. In other bodies, including `GRAPHQL ws://…`, a `===` line is text, as the spec says (§3.2.3 has no `===`). ijhttp treats `===` as a separator in every body: in a POST it joins `===` to the line before (`Title\n===` becomes `Title===`), and in a GraphQL body it silently drops everything after the first `===`.
+**Why WebSocket messages are parsed here, but multipart and form bodies aren't.** The rule is: the grammar parses what belongs to the `.http` format itself and can be decided from the text in front of it; standard HTTP content is passed through as text for the reader.
+
+- `===` and `=== wait-for-server` are `.http` syntax. No HTTP or WebSocket standard has them; they are instructions to the client. And whether they apply is decided by a literal word the parser has already read: the `WEBSOCKET` method at the start of the request line. So the grammar can split the messages, and editors can highlight separators and their actions.
+- Multipart and form-urlencoded bodies are standard content (RFC 7578 and RFC 2046 for multipart, the URL form encoding for forms), which any HTTP client either builds or sends as bytes. Whether a body is one of them, and where a multipart part starts, depends on the *value* of the `Content-Type` header: a header that can come in any position, in any letter case, as a `{{variable}}` only known at run time, and whose `boundary=` parameter can be quoted. A tree-sitter grammar can't make the body's rule depend on a header's value, so the reader handles these once `Content-Type` is resolved.
+- The cost: `.http` features inside multipart bodies that depend on the boundary, like ijhttp's dropping of comment lines in part headers, can't be highlighted. `< file` lines are still parsed everywhere in a body, because they don't depend on the boundary.
+
+21. **The `===` token includes its newline.** With no lookahead, that's the only way to say "this line is just `===`" without also matching `===text`.
 
 ### Scripts
 
-21. **A script ends at the first `%}`,** as in ijhttp. A script ending in `%` (`7 %%}`) is a parse error; in ijhttp it's a JavaScript syntax error.
-22. **A script line starting with `###` is a parse error** (spec §3.2.4 bars `###` in a script). Without this, an unclosed `{%` would run on to the next request's `%}` and swallow it. ijhttp splits the script at `###` and tries to run the rest as a request.
+22. **A script ends at the first `%}`,** as in ijhttp. A script ending in `%` (`7 %%}`) is a parse error; in ijhttp it's a JavaScript syntax error.
+23. **A script line starting with `###` is a parse error** (spec §3.2.4 bars `###` in a script). Without this, an unclosed `{%` would run on to the next request's `%}` and swallow it. ijhttp splits the script at `###` and tries to run the rest as a request.
 
 ### `run`
 
-23. **Override names and values stop at `,` and `)`.** `run #x (@a=x)y, @b=2)` and `run #x (@a=1,2, @b=3)` are parse errors. ijhttp silently drops `b` in the first and every override in the second. Commas inside `{{…}}` are fine. A trailing comma is allowed.
+24. **Override names and values stop at `,` and `)`.** `run #x (@a=x)y, @b=2)` and `run #x (@a=1,2, @b=3)` are parse errors. ijhttp silently drops `b` in the first and every override in the second. Commas inside `{{…}}` are fine. A trailing comma is allowed.
 
 ### Highlighting
 
-24. **Scripts are injected as JavaScript.** Bodies are not injected as JSON or anything else, because the language would depend on the request's `Content-Type` value.
+25. **Scripts are injected as JavaScript.** Bodies are not injected as JSON or anything else, because the language would depend on the request's `Content-Type` value.

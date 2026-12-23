@@ -51,7 +51,7 @@
 ] @operator
 
 (path) @string.special.path
-(wait_for_server) @keyword
+(message_action) @keyword
 
 [
   "{{"
