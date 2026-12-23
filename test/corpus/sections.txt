@@ -335,3 +335,72 @@ import other.http
 GET http://h
 
 ---
+
+========================================
+Unclosed pre-request script ends at ###; the next request still parses
+========================================
+< {% request.variables.set("a",
+GET http://x
+
+### b
+GET http://y
+
+---
+
+(document
+  (section
+    (pre_request_script
+      (unclosed_script
+        body: (script_body))))
+  (section
+    (separator
+      name: (separator_name))
+    (request
+      method: (method)
+      url: (url))))
+
+========================================
+Unclosed common script ends at ###; the next request still parses
+========================================
+= {% function f() {
+GET http://x
+
+### b
+GET http://y
+
+---
+
+(document
+  (common_script
+    (unclosed_script
+      body: (script_body)))
+  (section
+    (separator
+      name: (separator_name))
+    (request
+      method: (method)
+      url: (url))))
+
+========================================
+Variables and comments, then ###, then a request: two sections
+========================================
+@h = x
+# c
+
+### r
+GET http://h
+
+---
+
+(document
+  (section
+    (file_variable
+      name: (variable_name)
+      value: (value))
+    (comment))
+  (section
+    (separator
+      name: (separator_name))
+    (request
+      method: (method)
+      url: (url))))

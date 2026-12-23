@@ -52,7 +52,7 @@ const requestOf = (
 ) =>
   seq(
     requestLine,
-    repeat(choice($.comment, $.directive, field("header", $.header))),
+    repeat(choice(alias($._request_comment, $.comment), field("header", $.header))),
     optional(
       seq(
         repeat1($._blank_line),
@@ -62,7 +62,7 @@ const requestOf = (
           choice(
             seq(
               $._response_item,
-              repeat(choice($._response_item, $.comment, $._blank_line)),
+              repeat(choice($._response_item, alias($._request_comment, $.comment), $._blank_line)),
               optional(field("handler", alias($._unclosed_handler, $.response_handler))),
             ),
             field("handler", alias($._unclosed_handler, $.response_handler)),
@@ -112,16 +112,24 @@ export default grammar({
       seq(
         repeat(choice($._blank_line, prec.dynamic(-1, $.comment), $.import)),
         repeat(choice($._blank_line, prec.dynamic(-1, $.comment), $.common_script)),
-        optional(alias($._first_section, $.section)),
-        repeat($.section),
+        choice(
+          seq(optional(alias($._first_section, $.section)), repeat($.section)),
+          // An unclosed `= {%` runs to the next `###`.
+          seq(alias($._unclosed_common, $.common_script), repeat($.section)),
+        ),
       ),
 
     // Only the first section may start without `###`.
     _first_section: ($) =>
-      choice(seq(repeat1($._item), optional($.request)), $.request),
+      choice(seq(repeat1($._item), optional($._section_end)), $._section_end),
 
     section: ($) =>
-      seq($.separator, repeat($._item), optional($.request)),
+      seq($.separator, repeat($._item), optional($._section_end)),
+
+    // A request, or a `< {%` still being typed: unclosed, it runs to the next `###`, so nothing
+    // can follow it in its section.
+    _section_end: ($) =>
+      choice($.request, alias($._unclosed_pre_request, $.pre_request_script)),
 
     separator: ($) =>
       seq(
@@ -141,7 +149,9 @@ export default grammar({
         $.pre_request_script,
       ),
 
-    _blank_line: (_) => seq(optional(WS), NL),
+    // One token with its newline: as `optional(WS) NL`, the whitespace token won over an indented
+    // first body line (`\t{`), losing the indent or failing to parse.
+    _blank_line: (_) => token(/[ \t\f]*(\r?\n|\r)/),
 
     // A `# @…` line that isn't shaped like a directive (`# @todo: x`, `# @`) is a comment, not an
     // error. It shares the directive's `# @` token; the next token decides. ijhttp differs: it
@@ -159,6 +169,17 @@ export default grammar({
     _not_a_directive: (_) =>
       /[A-Za-z0-9_.-]+[^A-Za-z0-9_.\-\s=][^\r\n]*|[^A-Za-z0-9_.\-\r\n][^\r\n]*/,
     _directive_start: (_) => token(prec(PREC.DIRECTIVE, /(#|\/\/)[ \t\f]*@/)),
+
+    // After the request line every `#` / `//` line is a comment, `# @name x` included:
+    // directives go above the request (docs), and ijhttp ignores them among headers.
+    _request_comment: ($) =>
+      seq(
+        choice(
+          token(prec(PREC.COMMENT, /(#|\/\/)[^\r\n]*/)),
+          seq($._directive_start, optional(/[^\r\n]+/)),
+        ),
+        NL,
+      ),
 
     // # @name value, # @name = value, # @no-redirect, # @timeout 2 m
     directive: ($) =>
@@ -243,9 +264,9 @@ export default grammar({
         "%}",
       ),
     // Up to the first `%}`, as in ijhttp. A script ending in `%` (`7 %%}`) is an error here,
-    // and a JS syntax error in ijhttp. Read a line at a time so a line starting with `###` is
-    // an error: the spec (§3.2.4) bars `###` in a script, and without this an unclosed `{%`
-    // would run on to the next request's `%}`.
+    // and a JS syntax error in ijhttp. Read a line at a time so a line starting with `###` ends
+    // it: the spec (§3.2.4) bars `###` in a script, and an unclosed `{%` then stops at the next
+    // `###` (see unclosed_script) instead of running on to the next request's `%}`.
     script_body: ($) =>
       choice(
         seq($._script_text, repeat(seq($._script_newline, optional($._script_line)))),
@@ -352,9 +373,12 @@ export default grammar({
 
     message_action: (_) => /[^\r\n]+/,
 
-    // `> {%` with no `%}` before the next `###` or the end of the file. Only the last thing in
-    // a request, so the request after it still parses; the reader reports it.
+    // `> {%`, `< {%` or `= {%` with no `%}` before the next `###` or the end of the file. Only
+    // allowed where nothing can follow it, so the next request still parses while a script is
+    // being typed; the reader reports it.
     _unclosed_handler: ($) => seq(lineStart(/>[ \t\f]+/, ">"), $.unclosed_script),
+    _unclosed_pre_request: ($) => seq(lineStart(/<[ \t\f]+/, "<"), $.unclosed_script),
+    _unclosed_common: ($) => seq(lineStart(/=[ \t\f]*/, "="), $.unclosed_script),
     unclosed_script: ($) =>
       seq(token(prec(PREC.BRACE, "{%")), optional(field("body", $.script_body))),
 

@@ -33,9 +33,9 @@ notaheader
   (section
     (request
       method: (method)
-      url: (url)
-      (ERROR
-        (header_name)))))
+      url: (url)))
+  (ERROR
+    (header_name)))
 
 ========================================
 Comments between headers
@@ -74,9 +74,9 @@ GET http://h
   (section
     (request
       method: (method)
-      url: (url)
-      (ERROR
-        (header_name)))))
+      url: (url)))
+  (ERROR
+    (header_name)))
 
 ========================================
 Folded header (value continued on an indented line) is an error
@@ -106,6 +106,27 @@ Accept: a # b
       header: (header
         name: (header_name)
         value: (value))
+      header: (header
+        name: (header_name)
+        value: (value)))))
+
+========================================
+Directive-shaped lines among headers are comments
+========================================
+GET http://h
+# @no-redirect
+// @name x
+X-A: b
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      (comment)
+      (comment)
       header: (header
         name: (header_name)
         value: (value)))))

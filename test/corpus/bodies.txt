@@ -324,3 +324,34 @@ two
       body: (body
         (message_separator
           action: (message_action))))))
+
+========================================|||
+Indented body starting with a brace
+========================================|||
+POST http://h
+
+	{
+	"a": 1
+	}
+
+###
+POST http://h
+
+  {"b": {{v}}}
+
+---|||
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      body: (body)))
+  (section
+    (separator)
+    (request
+      method: (method)
+      url: (url)
+      body: (body
+        (variable
+          name: (variable_expression))))))

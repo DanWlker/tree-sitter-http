@@ -273,3 +273,28 @@ GET http://h
         path: (path
           (variable
             name: (variable_expression)))))))
+
+========================================
+Directive-shaped lines after a handler or output are comments
+========================================
+GET http://h
+
+> {% client.log(1) %}
+# @name a
+>> out.json
+// @no-redirect
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      handler: (response_handler
+        (script
+          body: (script_body)))
+      (comment)
+      output: (output_file
+        path: (path))
+      (comment))))
