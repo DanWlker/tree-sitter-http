@@ -208,9 +208,10 @@ export default grammar({
         ),
       ),
 
-    // = {% shared code %}  or  = file.js
+    // = {% shared code %}. No file form: ijhttp's parser has `= file.js`, but its lexer never
+    // reads a path after `=`, and the docs only show `={% import … %}`.
     common_script: ($) =>
-      seq(lineStart(/=[ \t\f]*/, "="), $._script_or_path, NL),
+      seq(lineStart(/=[ \t\f]*/, "="), $.script, optional(WS), NL),
 
     // < {% code %}  or  < file.js, before the request line
     pre_request_script: ($) =>

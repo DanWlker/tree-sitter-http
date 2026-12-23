@@ -113,7 +113,7 @@ run #login (@host=example.com, @user={{u}},)
 Common script
 ========================================
 ={% import { log } from "logger" %}
-= ./shared.js
+= {% const a = 1 %}
 
 ---
 
@@ -123,7 +123,19 @@ Common script
       (script
         body: (script_body)))
     (common_script
-      path: (path))))
+      (script
+        body: (script_body)))))
+
+========================================
+Common script from a file is an error
+:error
+========================================
+= ./shared.js
+
+###
+GET http://h
+
+---
 
 ========================================
 Pre-request script

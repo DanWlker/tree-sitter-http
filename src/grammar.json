@@ -774,7 +774,19 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_script_or_path"
+          "name": "script"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "PATTERN",
+              "value": "[ \\t\\f]+"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "TOKEN",

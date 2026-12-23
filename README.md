@@ -28,7 +28,7 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 ### File
 
 1. **Every line ends in a newline, including the last.** Readers append one if the file lacks it. Without it, the last line can be an error (a body whose last line has no newline). An external scanner could remove this rule if editors ever need it.
-2. **`import` and `=` (common script) parse anywhere before a request.** ijhttp only honours them at the top of the file and silently runs nothing otherwise. The reader reports a misplaced one with its line, which is clearer than a parse error. A URL or body line that merely starts with `import` is unaffected.
+2. **`import` and `=` (common script) parse anywhere before a request.** ijhttp allows `import` lines, then at most one `=`, at the top; otherwise it silently runs nothing, or, for a `=` after a request, drops it and everything after. The reader reports a misplaced one with its line, which is clearer than a parse error. A URL or body line that merely starts with `import` is unaffected. A common script is only `={% %}`: `= file.js` is a parse error (decided 2026-12-23). The docs show only `={% import … %}`, and ijhttp's parser has a file form, but its lexer never reads a path after `=`, so such a file runs 0 requests. Several `=` scripts parse; httpog runs each in order.
 
 ### Request line
 
