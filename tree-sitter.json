@@ -10,7 +10,8 @@
         "http"
       ],
       "injection-regex": "^http$",
-      "class-name": "TreeSitterHttp"
+      "class-name": "TreeSitterHttp",
+      "highlights": "queries/highlights.scm"
     }
   ],
   "metadata": {

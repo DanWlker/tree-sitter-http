@@ -349,7 +349,7 @@
         "required": true,
         "types": [
           {
-            "type": "target",
+            "type": "url",
             "named": true
           }
         ]
@@ -558,7 +558,7 @@
     "fields": {}
   },
   {
-    "type": "target",
+    "type": "url",
     "named": true,
     "fields": {},
     "children": {

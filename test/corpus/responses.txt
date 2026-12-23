@@ -15,18 +15,18 @@ GET http://h
 (document
   (section
     (request
-      (method)
-      (target)
-      (response_handler
+      method: (method)
+      url: (url)
+      handler: (response_handler
         (script
-          (script_body)))))
+          body: (script_body)))))
   (section
     (separator)
     (request
-      (method)
-      (target)
-      (response_handler
-        (path)))))
+      method: (method)
+      url: (url)
+      handler: (response_handler
+        path: (path)))))
 
 ========================================
 Multi-line handler
@@ -42,11 +42,11 @@ GET http://h
 (document
   (section
     (request
-      (method)
-      (target)
-      (response_handler
+      method: (method)
+      url: (url)
+      handler: (response_handler
         (script
-          (script_body))))))
+          body: (script_body))))))
 
 ========================================
 Redirects in either order
@@ -67,25 +67,25 @@ GET http://h
 (document
   (section
     (request
-      (method)
-      (target)
-      (output_file
-        (path
+      method: (method)
+      url: (url)
+      output: (output_file
+        path: (path
           (variable
-            (variable_expression))))
-      (response_handler
+            name: (variable_expression))))
+      handler: (response_handler
         (script
-          (script_body)))))
+          body: (script_body)))))
   (section
     (separator)
     (request
-      (method)
-      (target)
-      (response_handler
+      method: (method)
+      url: (url)
+      handler: (response_handler
         (script
-          (script_body)))
-      (output_file
-        (path)))))
+          body: (script_body)))
+      output: (output_file
+        path: (path)))))
 
 ========================================
 Difference file
@@ -99,10 +99,10 @@ GET http://h
 (document
   (section
     (request
-      (method)
-      (target)
-      (difference_file
-        (path)))))
+      method: (method)
+      url: (url)
+      diff: (difference_file
+        path: (path)))))
 
 ========================================
 Body then handler then comment
@@ -119,12 +119,12 @@ body
 (document
   (section
     (request
-      (method)
-      (target)
-      (body)
-      (response_handler
+      method: (method)
+      url: (url)
+      body: (body)
+      handler: (response_handler
         (script
-          (script_body)))
+          body: (script_body)))
       (comment))))
 
 ========================================
@@ -139,11 +139,11 @@ GET http://h
 (document
   (section
     (request
-      (method)
-      (target)
-      (response_handler
+      method: (method)
+      url: (url)
+      handler: (response_handler
         (script
-          (script_body))))))
+          body: (script_body))))))
 
 ========================================
 Script ending in % before %} is an error
@@ -158,7 +158,7 @@ GET http://h
   (section
     (request
       (method)
-      (target)
+      (url)
       (response_handler
         (script
           (script_body)

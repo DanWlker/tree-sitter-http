@@ -10,16 +10,16 @@ X-A:1
 (document
   (section
     (request
-      (method)
-      (target)
-      (header
-        (header_name)
-        (value
+      method: (method)
+      url: (url)
+      header: (header
+        name: (header_name)
+        value: (value
           (variable
-            (variable_expression))))
-      (header
-        (header_name)
-        (value)))))
+            name: (variable_expression))))
+      header: (header
+        name: (header_name)
+        value: (value)))))
 
 ========================================
 Header without a colon
@@ -32,10 +32,10 @@ notaheader
 (document
   (section
     (request
-      (method)
-      (target)
-      (header
-        (header_name)))))
+      method: (method)
+      url: (url)
+      header: (header
+        name: (header_name)))))
 
 ========================================
 Comments between headers
@@ -51,16 +51,16 @@ X-B: 2
 (document
   (section
     (request
-      (method)
-      (target)
+      method: (method)
+      url: (url)
       (comment)
-      (header
-        (header_name)
-        (value))
+      header: (header
+        name: (header_name)
+        value: (value))
       (comment)
-      (header
-        (header_name)
-        (value)))))
+      header: (header
+        name: (header_name)
+        value: (value)))))
 
 ========================================
 Handler line right after the request line is a header
@@ -73,7 +73,7 @@ GET http://h
 (document
   (section
     (request
-      (method)
-      (target)
-      (header
-        (header_name)))))
+      method: (method)
+      url: (url)
+      header: (header
+        name: (header_name)))))

@@ -32,7 +32,8 @@ const PREC = {
 // shortcut: every line must end in a newline, including the last. Readers append one if the
 // file lacks it. An external scanner could end the last line at EOF if editors ever need it.
 const NL = token(choice("\n", "\r\n", "\r"));
-const WS = /[ \t]+/;
+// The spec's whitespace: space, tab and form feed (§2.3).
+const WS = /[ \t\f]+/;
 
 /** A keyword or marker at the start of a line, including the whitespace after it. */
 const lineStart = (/** @type {RegExp} */ re, /** @type {string} */ name) =>
@@ -45,9 +46,9 @@ export default grammar({
 
   conflicts: ($) => [
     // After a URL line and its newline, an indented line continues the URL; a blank line doesn't.
-    [$.target],
+    [$.url],
     // WS inside the URL, before the HTTP version, or trailing.
-    [$._target_line],
+    [$._url_line],
   ],
 
   rules: {
@@ -66,7 +67,7 @@ export default grammar({
 
     separator: ($) =>
       seq(
-        token(prec(PREC.SEPARATOR, /###+[ \t]*/)),
+        token(prec(PREC.SEPARATOR, /###+[ \t\f]*/)),
         optional(field("name", $.separator_name)),
         NL,
       ),
@@ -92,11 +93,11 @@ export default grammar({
     // # @name value, # @name = value, # @no-redirect, # @timeout 2 m
     directive: ($) =>
       seq(
-        token(prec(PREC.DIRECTIVE, /(#|\/\/)[ \t]*@/)),
+        token(prec(PREC.DIRECTIVE, /(#|\/\/)[ \t\f]*@/)),
         field("name", $.directive_name),
         optional(
           seq(
-            token(prec(1, /[ \t]*=[ \t]*|[ \t]+/)),
+            token(prec(1, /[ \t\f]*=[ \t\f]*|[ \t\f]+/)),
             optional(field("value", $.directive_value)),
           ),
         ),
@@ -118,31 +119,32 @@ export default grammar({
     variable_name: (_) => /[^\s=]+/,
 
     import: ($) =>
-      seq(lineStart(/import[ \t]+/, "import"), field("path", $.path), NL),
+      seq(lineStart(/import[ \t\f]+/, "import"), field("path", $.path), NL),
 
     // run ./file.http | run #Request name (@a=1, @b={{x}},)
     run: ($) =>
       seq(
-        lineStart(/run[ \t]+/, "run"),
+        lineStart(/run[ \t\f]+/, "run"),
         field("target", $.run_target),
         optional(
           seq(
-            "(",
-            optional(WS),
+            // The spaces live inside the punctuation tokens: fewer parse states. Aliased so
+            // the tree (and highlight queries) still see "(", "," and ")".
+            alias(/\([ \t\f]*/, "("),
             optional(
               seq(
                 $.run_override,
-                repeat(seq(optional(WS), ",", optional(WS), $.run_override)),
-                optional(seq(optional(WS), ",")),
+                repeat(seq($._run_comma, $.run_override)),
+                optional($._run_comma), // trailing comma
               ),
             ),
-            optional(WS),
-            ")",
-            optional(WS),
+            alias(/\)[ \t\f]*/, ")"),
           ),
         ),
         NL,
       ),
+    // One token for every comma: a separate trailing-comma token clashes with it.
+    _run_comma: (_) => alias(/[ \t\f]*,[ \t\f]*/, ","),
     run_target: ($) =>
       repeat1(choice(token(/[^\r\n({]+/), "{", $.variable)),
     run_override: ($) =>
@@ -164,11 +166,11 @@ export default grammar({
 
     // = {% shared code %}  or  = file.js
     common_script: ($) =>
-      seq(lineStart(/=[ \t]*/, "="), $._script_or_path, NL),
+      seq(lineStart(/=[ \t\f]*/, "="), $._script_or_path, NL),
 
     // < {% code %}  or  < file.js, before the request line
     pre_request_script: ($) =>
-      seq(lineStart(/<[ \t]*/, "<"), $._script_or_path, NL),
+      seq(lineStart(/<[ \t\f]*/, "<"), $._script_or_path, NL),
 
     _script_or_path: ($) =>
       choice(seq($.script, optional(WS)), field("path", $.path)),
@@ -186,12 +188,7 @@ export default grammar({
     request: ($) =>
       prec.right(
         seq(
-          optional(field("method", $.method)),
-          field("url", $.target),
-          // Dynamic precedence: when the URL could also swallow `HTTP/1.1`, the version wins.
-          optional(seq(WS, field("version", prec.dynamic(1, $.http_version)))),
-          optional(WS),
-          NL,
+          $._request_line,
           repeat(choice($.comment, $.directive, field("header", $.header))),
           optional(
             seq(
@@ -209,6 +206,18 @@ export default grammar({
         ),
       ),
 
+    // Its own hidden rule so its optional parts aren't repeated in every later state of
+    // `request` (336 → 246 states). The fields still land on `request`.
+    _request_line: ($) =>
+      seq(
+        optional(field("method", $.method)),
+        field("url", $.url),
+        // Dynamic precedence: when the URL could also swallow `HTTP/1.1`, the version wins.
+        optional(seq(WS, field("version", prec.dynamic(1, $.http_version)))),
+        optional(WS),
+        NL,
+      ),
+
     _response_item: ($) =>
       choice(
         field("handler", $.response_handler),
@@ -222,16 +231,18 @@ export default grammar({
       token(
         prec(
           PREC.REQUEST_LINE,
-          /(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT|GRAPHQL|WEBSOCKET|GRPC)[ \t]+/,
+          /(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT|GRAPHQL|WEBSOCKET|GRPC)[ \t\f]+/,
         ),
       ),
 
     http_version: (_) =>
-      token(prec(PREC.REQUEST_LINE, /HTTP\/[0-9.]+( \(Prior Knowledge\))?/)),
+      // The spec's `HTTP/` digits `.` digits (§3.2.1), plus ijhttp's `HTTP/2` and
+      // `HTTP/2 (Prior Knowledge)`.
+      token(prec(PREC.REQUEST_LINE, /HTTP\/[0-9]+(\.[0-9]+)?( \(Prior Knowledge\))?/)),
 
     // The URL. Spaces are allowed, as in ijhttp. Indented lines continue it.
-    target: ($) => seq($._target_line, repeat(seq(NL, WS, $._target_line))),
-    _target_line: ($) =>
+    url: ($) => seq($._url_line, repeat(seq(NL, WS, $._url_line))),
+    _url_line: ($) =>
       seq($._url_part, repeat(seq(optional(WS), $._url_part))),
     _url_part: ($) => choice(token(/[^\s{]+/), "{", $.variable),
 
@@ -258,16 +269,16 @@ export default grammar({
 
     // < ./file.json, inside a body
     input_file: ($) =>
-      seq(lineStart(/<[ \t]+/, "<"), field("path", $.path), NL),
+      seq(lineStart(/<[ \t\f]+/, "<"), field("path", $.path), NL),
 
     // WebSocket messages: a line that is only `===` or `=== wait-for-server`. Anything else
     // after `=== ` is a parse error: ijhttp sends `=== ` and silently drops the rest of the
     // body. `===text` with no space is body text, as in ijhttp.
     message_separator: ($) =>
       choice(
-        lineStart(/===[ \t]*(\r?\n|\r)/, "==="),
+        lineStart(/===[ \t\f]*(\r?\n|\r)/, "==="),
         seq(
-          lineStart(/===[ \t]+/, "==="),
+          lineStart(/===[ \t\f]+/, "==="),
           field("wait", alias("wait-for-server", $.wait_for_server)),
           optional(WS),
           NL,
@@ -275,17 +286,17 @@ export default grammar({
       ),
 
     response_handler: ($) =>
-      seq(lineStart(/>[ \t]+/, ">"), $._script_or_path, NL),
+      seq(lineStart(/>[ \t\f]+/, ">"), $._script_or_path, NL),
 
     output_file: ($) =>
       seq(
-        choice(lineStart(/>>![ \t]+/, ">>!"), lineStart(/>>[ \t]+/, ">>")),
+        choice(lineStart(/>>![ \t\f]+/, ">>!"), lineStart(/>>[ \t\f]+/, ">>")),
         field("path", $.path),
         NL,
       ),
 
     difference_file: ($) =>
-      seq(lineStart(/<>[ \t]+/, "<>"), field("path", $.path), NL),
+      seq(lineStart(/<>[ \t\f]+/, "<>"), field("path", $.path), NL),
 
     value: ($) => repeat1($._text_part),
     path: ($) => repeat1($._text_part),

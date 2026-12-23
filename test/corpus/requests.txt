@@ -8,8 +8,8 @@ GET https://example.com/api
 (document
   (section
     (request
-      (method)
-      (target))))
+      method: (method)
+      url: (url))))
 
 ========================================
 Request line without method
@@ -21,7 +21,7 @@ https://example.com/a/
 (document
   (section
     (request
-      (target))))
+      url: (url))))
 
 ========================================
 HTTP version
@@ -33,9 +33,9 @@ POST http://localhost/x HTTP/1.1
 (document
   (section
     (request
-      (method)
-      (target)
-      (http_version))))
+      method: (method)
+      url: (url)
+      version: (http_version))))
 
 ========================================
 HTTP/2 prior knowledge
@@ -47,9 +47,9 @@ GET http://localhost/x HTTP/2 (Prior Knowledge)
 (document
   (section
     (request
-      (method)
-      (target)
-      (http_version))))
+      method: (method)
+      url: (url)
+      version: (http_version))))
 
 ========================================
 URL with spaces before version
@@ -61,9 +61,9 @@ GET http://h/a b?q=x y HTTP/1.1
 (document
   (section
     (request
-      (method)
-      (target)
-      (http_version))))
+      method: (method)
+      url: (url)
+      version: (http_version))))
 
 ========================================
 Multi-line URL
@@ -79,8 +79,8 @@ GET http://example.com:8080
 (document
   (section
     (request
-      (method)
-      (target))))
+      method: (method)
+      url: (url))))
 
 ========================================
 URL starting with a variable
@@ -92,12 +92,12 @@ GET {{host}}/api?x={{x}}
 (document
   (section
     (request
-      (method)
-      (target
+      method: (method)
+      url: (url
         (variable
-          (variable_expression))
+          name: (variable_expression))
         (variable
-          (variable_expression))))))
+          name: (variable_expression))))))
 
 ========================================
 CRLF line endings
@@ -112,12 +112,12 @@ body
 (document
   (section
     (request
-      (method)
-      (target)
-      (header
-        (header_name)
-        (value))
-      (body))))
+      method: (method)
+      url: (url)
+      header: (header
+        name: (header_name)
+        value: (value))
+      body: (body))))
 
 ========================================
 GRPC, WEBSOCKET and GRAPHQL methods
@@ -139,20 +139,21 @@ query { a }
 (document
   (section
     (request
-      (method)
-      (target)
-      (body)))
+      method: (method)
+      url: (url)
+      body: (body)))
   (section
     (separator)
     (request
-      (method)
-      (target)))
+      method: (method)
+      url: (url)))
   (section
     (separator)
     (request
-      (method)
-      (target)
-      (body))))
+      method: (method)
+      url: (url)
+      body: (body))))
+
 ========================================
 URL without scheme that starts with a method name
 ========================================
@@ -169,15 +170,41 @@ GET	GETTER.com/x
 (document
   (section
     (request
-      (target)))
+      url: (url)))
   (section
     (separator)
     (request
-      (target)
-      (http_version)))
+      url: (url)
+      version: (http_version)))
   (section
     (separator)
     (request
-      (method)
-      (target))))
+      method: (method)
+      url: (url))))
 
+========================================
+Form feed is whitespace
+========================================
+GEThttp://h/xHTTP/1.1
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      version: (http_version))))
+
+========================================
+HTTP/ without digits is not a version
+========================================
+GET http://h HTTP/.
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url))))

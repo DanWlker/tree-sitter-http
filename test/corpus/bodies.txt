@@ -18,14 +18,14 @@ last {{v}}
 (document
   (section
     (request
-      (method)
-      (target)
-      (header
-        (header_name)
-        (value))
-      (body
+      method: (method)
+      url: (url)
+      header: (header
+        name: (header_name)
+        value: (value))
+      body: (body
         (variable
-          (variable_expression))))))
+          name: (variable_expression))))))
 
 ========================================|||
 JSON body with variables
@@ -39,13 +39,13 @@ POST http://h
 (document
   (section
     (request
-      (method)
-      (target)
-      (body
+      method: (method)
+      url: (url)
+      body: (body
         (variable
-          (variable_expression))
+          name: (variable_expression))
         (variable
-          (variable_expression))))))
+          name: (variable_expression))))))
 
 ========================================|||
 Body from a file and inline input
@@ -66,19 +66,19 @@ end
 (document
   (section
     (request
-      (method)
-      (target)
-      (body
-        (input_file
-          (path)))))
+      method: (method)
+      url: (url)
+      body: (body
+        input: (input_file
+          path: (path)))))
   (section
     (separator)
     (request
-      (method)
-      (target)
-      (body
-        (input_file
-          (path))))))
+      method: (method)
+      url: (url)
+      body: (body
+        input: (input_file
+          path: (path))))))
 
 ========================================|||
 Multipart body is text
@@ -98,14 +98,14 @@ Content-Disposition: form-data; name="f"; filename="f.txt"
 (document
   (section
     (request
-      (method)
-      (target)
-      (header
-        (header_name)
-        (value))
-      (body
-        (input_file
-          (path))))))
+      method: (method)
+      url: (url)
+      header: (header
+        name: (header_name)
+        value: (value))
+      body: (body
+        input: (input_file
+          path: (path))))))
 
 ========================================|||
 Form body is text
@@ -121,14 +121,14 @@ b={{v}}
 (document
   (section
     (request
-      (method)
-      (target)
-      (header
-        (header_name)
-        (value))
-      (body
+      method: (method)
+      url: (url)
+      header: (header
+        name: (header_name)
+        value: (value))
+      body: (body
         (variable
-          (variable_expression))))))
+          name: (variable_expression))))))
 
 ========================================|||
 WebSocket messages
@@ -147,14 +147,14 @@ WEBSOCKET ws://h/ws
 (document
   (section
     (request
-      (method)
-      (target)
-      (body
+      method: (method)
+      url: (url)
+      body: (body
         (message_separator)
         (message_separator
-          (wait_for_server))
+          wait: (wait_for_server))
         (message_separator
-          (wait_for_server))))))
+          wait: (wait_for_server))))))
 
 ========================================|||
 Lone and literal braces
@@ -168,11 +168,11 @@ POST http://h
 (document
   (section
     (request
-      (method)
-      (target)
-      (body
+      method: (method)
+      url: (url)
+      body: (body
         (variable
-          (variable_expression))))))
+          name: (variable_expression))))))
 
 ========================================|||
 Variable forms
@@ -186,17 +186,17 @@ POST http://h
 (document
   (section
     (request
-      (method)
-      (target)
-      (body
+      method: (method)
+      url: (url)
+      body: (body
         (variable
-          (variable_expression))
+          name: (variable_expression))
         (variable
-          (variable_expression))
+          name: (variable_expression))
         (variable
-          (variable_expression))
+          name: (variable_expression))
         (variable
-          (variable_expression))
+          name: (variable_expression))
         (variable)))))
 
 ========================================|||
@@ -215,14 +215,15 @@ GET http://h
 (document
   (section
     (request
-      (method)
-      (target)
-      (body)))
+      method: (method)
+      url: (url)
+      body: (body)))
   (section
     (separator)
     (request
-      (method)
-      (target))))
+      method: (method)
+      url: (url))))
+
 ========================================|||
 === followed by text is an error
 ========================================|||
@@ -238,7 +239,7 @@ b
   (section
     (request
       (method)
-      (target)
+      (url)
       (body
         (ERROR
           (directive_name))))))
@@ -258,7 +259,6 @@ a
 (document
   (section
     (request
-      (method)
-      (target)
-      (body))))
-
+      method: (method)
+      url: (url)
+      body: (body))))

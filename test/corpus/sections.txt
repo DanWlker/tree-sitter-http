@@ -12,15 +12,15 @@ GET http://h/2
 (document
   (section
     (separator
-      (separator_name))
+      name: (separator_name))
     (request
-      (method)
-      (target)))
+      method: (method)
+      url: (url)))
   (section
     (separator)
     (request
-      (method)
-      (target))))
+      method: (method)
+      url: (url))))
 
 ========================================
 Directives
@@ -37,20 +37,20 @@ GET http://h
 (document
   (section
     (directive
-      (directive_name)
-      (directive_value))
+      name: (directive_name)
+      value: (directive_value))
     (directive
-      (directive_name)
-      (directive_value))
+      name: (directive_name)
+      value: (directive_value))
     (directive
-      (directive_name))
+      name: (directive_name))
     (directive
-      (directive_name)
-      (directive_value))
+      name: (directive_name)
+      value: (directive_value))
     (comment)
     (request
-      (method)
-      (target))))
+      method: (method)
+      url: (url))))
 
 ========================================
 File variables
@@ -65,20 +65,20 @@ GET {{url}}
 (document
   (section
     (file_variable
-      (variable_name)
-      (value))
+      name: (variable_name)
+      value: (value))
     (file_variable
-      (variable_name)
-      (value
+      name: (variable_name)
+      value: (value
         (variable
-          (variable_expression))))
+          name: (variable_expression))))
     (file_variable
-      (variable_name))
+      name: (variable_name))
     (request
-      (method)
-      (target
+      method: (method)
+      url: (url
         (variable
-          (variable_expression))))))
+          name: (variable_expression))))))
 
 ========================================
 Import and run
@@ -93,21 +93,21 @@ run #login (@host=example.com, @user={{u}},)
 (document
   (section
     (import
-      (path))
+      path: (path))
     (run
-      (run_target))
+      target: (run_target))
     (run
-      (run_target))
+      target: (run_target))
     (run
-      (run_target)
+      target: (run_target)
       (run_override
-        (variable_name)
-        (value))
+        name: (variable_name)
+        value: (value))
       (run_override
-        (variable_name)
-        (value
+        name: (variable_name)
+        value: (value
           (variable
-            (variable_expression)))))))
+            name: (variable_expression)))))))
 
 ========================================
 Common script
@@ -121,9 +121,9 @@ Common script
   (section
     (common_script
       (script
-        (script_body)))
+        body: (script_body)))
     (common_script
-      (path))))
+      path: (path))))
 
 ========================================
 Pre-request script
@@ -140,12 +140,12 @@ GET http://h
   (section
     (pre_request_script
       (script
-        (script_body)))
+        body: (script_body)))
     (pre_request_script
-      (path))
+      path: (path))
     (request
-      (method)
-      (target))))
+      method: (method)
+      url: (url))))
 
 ========================================
 Blank lines and comments only
@@ -175,7 +175,7 @@ import other.http
 (document
   (section
     (file_variable
-      (variable_name)
-      (value))
+      name: (variable_name)
+      value: (value))
     (import
-      (path))))
+      path: (path))))
