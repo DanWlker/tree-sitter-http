@@ -1,0 +1,77 @@
+# tree-sitter-http
+
+A [tree-sitter](https://tree-sitter.github.io/) grammar for the IntelliJ HTTP Client `.http` format, written for [httpog](https://github.com/DanWlker/httpog). It follows JetBrains' [HTTP Request in Editor spec](https://github.com/JetBrains/http-request-in-editor-spec/blob/master/spec.md) and, where the spec is silent or unclear, what the `ijhttp` CLI actually does. Each place where it deliberately differs from either is listed below.
+
+Includes highlight queries (`queries/highlights.scm`, nvim-treesitter capture names) and a JavaScript injection for `{% %}` scripts (`queries/injections.scm`).
+
+## Development
+
+- `tree-sitter generate`, then `tree-sitter test`.
+- `test/corpus/bodies.txt` uses `|||`-suffixed test delimiters, because its cases contain `===` lines. `tree-sitter test --update` strips the suffixes, so edit that file by hand.
+- The tree-sitter CLI caches each compiled grammar by name (`~/.cache/tree-sitter/lib/http.so`). When comparing against another copy of this grammar, build each with `tree-sitter build -o X.so` and parse with `--lib-path X.so --lang-name http`.
+- Go binding: needs `CGO_ENABLED=1`. Go doesn't notice when `src/parser.c` changes (it is pulled in by `#include`), so use `go build -a` / `go test -a` after `tree-sitter generate`.
+
+## How it parses
+
+Line by line, and what a line means depends on where it is, like ijhttp's lexer. There is no external scanner and no `extras`.
+
+- **Before the request line:** blank lines, comments, `# @directive`s, `@var = value`, `import`, `run`, `= {% %}` (common script), `< {% %}` (pre-request script).
+- **Request line:** optional method, URL, optional HTTP version.
+- **Headers:** every line up to the first blank line.
+- **Body:** after the blank line, up to a response line or `###`.
+- **Response lines:** `> ` handler, `>> ` / `>>! ` output file, `<> ` difference file, with comments and blank lines between them.
+
+## Decisions
+
+"ijhttp" below means behaviour seen by running the ijhttp CLI (2026.3) against a local server.
+
+### File
+
+1. **Every line ends in a newline, including the last.** Readers append one if the file lacks it. Without it, the last line can be an error (a body whose last line has no newline). An external scanner could remove this rule if editors ever need it.
+2. **`import` and `=` (common script) parse anywhere before a request.** ijhttp only honours them at the top of the file and silently runs nothing otherwise. The reader reports a misplaced one with its line, which is clearer than a parse error. A URL or body line that merely starts with `import` is unaffected.
+
+### Request line
+
+3. **Method: any word of uppercase letters.** The spec lists nine methods. ijhttp accepts any uppercase word (`PURGE`, `A`); `get`, `Get`, `M-SEARCH` and `FOO2` are not methods there, and become part of the URL. This grammar does the same.
+4. **The `method` node includes the whitespace after it.** Tree-sitter's lexer prefers higher precedence over a longer match and has no lookahead, so this is how `GETTER.com/x` stays a URL. Readers trim it. A missing method means GET (spec §3.2.1); the reader applies that.
+5. **No spaces in the URL** (spec §3.2.1). `GET http://h/a b` is a parse error. ijhttp would send `a%20b`.
+6. **Multi-line URLs:** indented lines continue the URL. Spaces at the end of a URL line are allowed (spec §4.2); ijhttp accepts them too.
+7. **HTTP version: any `HTTP/<digit>…` with an optional `(mode)`.** The reader accepts `HTTP/1.1`, `HTTP/2` and `HTTP/2 (Prior Knowledge)` and reports the rest. ijhttp leaves `HTTP/3` and `HTTP/1.0` inside the URL (sending `/x%20HTTP/3`) and ignores other unknown versions.
+
+### Headers
+
+8. **A header needs a colon** (spec §3.2.2). A line without one is a parse error. ijhttp sends it as a header with an empty value; curl silently drops it.
+9. **Comments between headers are allowed** and skipped, as in ijhttp.
+10. **`> {% %}` straight after the request line is an error,** because it sits where a header must be. A handler needs a blank line before it. ijhttp fails the request here too.
+
+### Comments and directives
+
+11. **`# @name value`, `# @name = value` and `# @name` are directives.** Any other line starting with `# @` or `// @` is a comment: `# @todo: fix this`, `# @`, `// @see(http://x)`, `# @name: x`. ijhttp differs on the last kind: it reads `# @name: x` as a directive with the value `: x`, and ignores directive names it doesn't know.
+12. **No comments in bodies.** In a body, `#` and `//` lines are body text and are sent, including at the very start of the body. The spec contradicts itself (§2.4 allows body comments, but its body grammar has no way to tell a comment from data, and no escape). ijhttp drops comment lines before the first body line, and multipart comment lines before each part's content. Sending everything as written means a body can start with `//` or `#` without needing `< file`.
+
+### Body
+
+13. **The body starts after the blank line and ends at a line starting with `> `, `>> `, `>>! `, `<> `, or at `###`.** Each marker needs its space, so `>y`, `>>y` and `>>!z` are text, as in ijhttp. A body line that happens to start with `> ` ends the body; put such content in a file and use `< file`.
+14. **After a handler or redirect, only more response lines, comments and blank lines may follow.** Text after them is a parse error. ijhttp silently drops it.
+15. **`@x`, `<x` (no space), `=x` and `import …` lines in a body are text.** For `=x`, ijhttp cuts the body there; this grammar keeps the line.
+16. **`< path` in a body is an input file.** Where it goes and how its bytes join the text is the reader's job.
+17. **`{{…}}` in any text is a variable,** including `{{}}` and `{{ }}`. What to send for an empty or undefined variable is the reader's choice. ijhttp sends both as written.
+18. **The body's kind is not decided here.** Multipart, form-urlencoded and others all parse as the same text-with-variables body. The reader decides from `Content-Type` (which can be a variable), including multipart boundaries and form newline handling.
+
+### WebSocket messages
+
+19. **`===` message separators exist only in `WEBSOCKET` request bodies.** A line that is only `===` separates messages; `=== wait-for-server` waits for a server message. Anything else after `=== ` is a parse error. `===text` with no space is text. In other bodies, including `GRAPHQL ws://…`, a `===` line is text, as the spec says (§3.2.3 has no `===`). ijhttp treats `===` as a separator in every body: in a POST it joins `===` to the line before (`Title\n===` becomes `Title===`), and in a GraphQL body it silently drops everything after the first `===`.
+20. **The `===` token includes its newline.** With no lookahead, that's the only way to say "this line is just `===`" without also matching `===text`.
+
+### Scripts
+
+21. **A script ends at the first `%}`,** as in ijhttp. A script ending in `%` (`7 %%}`) is a parse error; in ijhttp it's a JavaScript syntax error.
+22. **A script line starting with `###` is a parse error** (spec §3.2.4 bars `###` in a script). Without this, an unclosed `{%` would run on to the next request's `%}` and swallow it. ijhttp splits the script at `###` and tries to run the rest as a request.
+
+### `run`
+
+23. **Override names and values stop at `,` and `)`.** `run #x (@a=x)y, @b=2)` and `run #x (@a=1,2, @b=3)` are parse errors. ijhttp silently drops `b` in the first and every override in the second. Commas inside `{{…}}` are fine. A trailing comma is allowed.
+
+### Highlighting
+
+24. **Scripts are injected as JavaScript.** Bodies are not injected as JSON or anything else, because the language would depend on the request's `Content-Type` value.

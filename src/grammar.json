@@ -226,15 +226,41 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "TOKEN",
-          "content": {
-            "type": "PREC",
-            "value": 5,
-            "content": {
-              "type": "PATTERN",
-              "value": "(#|\\/\\/)[^\\r\\n]*"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "TOKEN",
+              "content": {
+                "type": "PREC",
+                "value": 5,
+                "content": {
+                  "type": "PATTERN",
+                  "value": "(#|\\/\\/)[^\\r\\n]*"
+                }
+              }
+            },
+            {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_directive_start"
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_not_a_directive"
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                }
+              ]
             }
-          }
+          ]
         },
         {
           "type": "TOKEN",
@@ -258,19 +284,27 @@
         }
       ]
     },
+    "_not_a_directive": {
+      "type": "PATTERN",
+      "value": "[A-Za-z0-9_.-]+[^A-Za-z0-9_.\\-\\s=][^\\r\\n]*|[^A-Za-z0-9_.\\-\\r\\n][^\\r\\n]*"
+    },
+    "_directive_start": {
+      "type": "TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 6,
+        "content": {
+          "type": "PATTERN",
+          "value": "(#|\\/\\/)[ \\t\\f]*@"
+        }
+      }
+    },
     "directive": {
       "type": "SEQ",
       "members": [
         {
-          "type": "TOKEN",
-          "content": {
-            "type": "PREC",
-            "value": 6,
-            "content": {
-              "type": "PATTERN",
-              "value": "(#|\\/\\/)[ \\t\\f]*@"
-            }
-          }
+          "type": "SYMBOL",
+          "name": "_directive_start"
         },
         {
           "type": "FIELD",

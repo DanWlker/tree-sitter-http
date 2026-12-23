@@ -123,13 +123,27 @@ export default grammar({
 
     _blank_line: (_) => seq(optional(WS), NL),
 
-    comment: (_) =>
-      seq(token(prec(PREC.COMMENT, /(#|\/\/)[^\r\n]*/)), NL),
+    // A `# @…` line that isn't shaped like a directive (`# @todo: x`, `# @`) is a comment, not an
+    // error. It shares the directive's `# @` token; the next token decides. ijhttp differs: it
+    // reads `# @name: x` as a directive whose value is `: x`.
+    comment: ($) =>
+      seq(
+        choice(
+          token(prec(PREC.COMMENT, /(#|\/\/)[^\r\n]*/)),
+          seq($._directive_start, optional($._not_a_directive)),
+        ),
+        NL,
+      ),
+    // Longer than a bare name whenever it matches, so it wins only when the name is followed
+    // by something a directive can't have, like `:` or `(`.
+    _not_a_directive: (_) =>
+      /[A-Za-z0-9_.-]+[^A-Za-z0-9_.\-\s=][^\r\n]*|[^A-Za-z0-9_.\-\r\n][^\r\n]*/,
+    _directive_start: (_) => token(prec(PREC.DIRECTIVE, /(#|\/\/)[ \t\f]*@/)),
 
     // # @name value, # @name = value, # @no-redirect, # @timeout 2 m
     directive: ($) =>
       seq(
-        token(prec(PREC.DIRECTIVE, /(#|\/\/)[ \t\f]*@/)),
+        $._directive_start,
         field("name", $.directive_name),
         optional(
           seq(

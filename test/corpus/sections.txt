@@ -179,3 +179,36 @@ import other.http
       value: (value))
     (import
       path: (path))))
+
+========================================
+# @ lines that aren't directives are comments
+========================================
+# @todo: fix this
+# @
+// @see(http://x)
+# @ spaced
+# @name: x
+# @name get-me
+GET http://h
+# @todo: between headers
+Accept: a
+
+---
+
+(document
+  (section
+    (comment)
+    (comment)
+    (comment)
+    (comment)
+    (comment)
+    (directive
+      name: (directive_name)
+      value: (directive_value))
+    (request
+      method: (method)
+      url: (url)
+      (comment)
+      header: (header
+        name: (header_name)
+        value: (value)))))
