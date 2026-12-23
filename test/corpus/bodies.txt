@@ -1,0 +1,225 @@
+========================================|||
+Text body keeps comment-like lines
+========================================|||
+POST http://h
+Content-Type: text/plain
+
+line1
+# hash
+// slashes
+<notafile
+>notahandler
+@x = 1
+
+last {{v}}
+
+---|||
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (header
+        (header_name)
+        (value))
+      (body
+        (variable
+          (variable_expression))))))
+
+========================================|||
+JSON body with variables
+========================================|||
+POST http://h
+
+{"a": {{a}}, "b": {"c": "{{c}}"}}
+
+---|||
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (body
+        (variable
+          (variable_expression))
+        (variable
+          (variable_expression))))))
+
+========================================|||
+Body from a file and inline input
+========================================|||
+POST http://h
+
+< ./body.json
+
+###
+POST http://h
+
+start
+< ./f.txt
+end
+
+---|||
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (body
+        (input_file
+          (path)))))
+  (section
+    (separator)
+    (request
+      (method)
+      (target)
+      (body
+        (input_file
+          (path))))))
+
+========================================|||
+Multipart body is text
+========================================|||
+POST http://h
+Content-Type: multipart/form-data; boundary=XB
+
+--XB
+Content-Disposition: form-data; name="f"; filename="f.txt"
+// comment in part
+
+< ./f.txt
+--XB--
+
+---|||
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (header
+        (header_name)
+        (value))
+      (body
+        (input_file
+          (path))))))
+
+========================================|||
+Form body is text
+========================================|||
+POST http://h
+Content-Type: application/x-www-form-urlencoded
+
+a=1&
+b={{v}}
+
+---|||
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (header
+        (header_name)
+        (value))
+      (body
+        (variable
+          (variable_expression))))))
+
+========================================|||
+WebSocket messages
+========================================|||
+WEBSOCKET ws://h/ws
+
+{"m": 1}
+===
+{"m": 2}
+=== wait-for-server
+=== wait-for-server
+{"m": 3}
+
+---|||
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (body
+        (message_separator)
+        (message_separator
+          (wait_for_server))
+        (message_separator
+          (wait_for_server))))))
+
+========================================|||
+Lone and literal braces
+========================================|||
+POST http://h
+
+{ %7B{{a}}%7D {x} }
+
+---|||
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (body
+        (variable
+          (variable_expression))))))
+
+========================================|||
+Variable forms
+========================================|||
+POST http://h
+
+{{ spaced }} {{$uuid}} {{$random.integer(1, 10,)}} {{client.['host.url']}} {{}}
+
+---|||
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (body
+        (variable
+          (variable_expression))
+        (variable
+          (variable_expression))
+        (variable
+          (variable_expression))
+        (variable
+          (variable_expression))
+        (variable)))))
+
+========================================|||
+Trailing blank lines stay in the body
+========================================|||
+POST http://h
+
+b
+
+
+###
+GET http://h
+
+---|||
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (body)))
+  (section
+    (separator)
+    (request
+      (method)
+      (target))))

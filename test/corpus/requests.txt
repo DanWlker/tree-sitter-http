@@ -1,0 +1,155 @@
+========================================
+Request line with method
+========================================
+GET https://example.com/api
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target))))
+
+========================================
+Request line without method
+========================================
+https://example.com/a/
+
+---
+
+(document
+  (section
+    (request
+      (target))))
+
+========================================
+HTTP version
+========================================
+POST http://localhost/x HTTP/1.1
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (http_version))))
+
+========================================
+HTTP/2 prior knowledge
+========================================
+GET http://localhost/x HTTP/2 (Prior Knowledge)
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (http_version))))
+
+========================================
+URL with spaces before version
+========================================
+GET http://h/a b?q=x y HTTP/1.1
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (http_version))))
+
+========================================
+Multi-line URL
+========================================
+GET http://example.com:8080
+  /api
+  /html
+  ?id=123
+  &value=content
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target))))
+
+========================================
+URL starting with a variable
+========================================
+GET {{host}}/api?x={{x}}
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target
+        (variable
+          (variable_expression))
+        (variable
+          (variable_expression))))))
+
+========================================
+CRLF line endings
+========================================
+GET http://h/x
+Accept: */*
+
+body
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (header
+        (header_name)
+        (value))
+      (body))))
+
+========================================
+GRPC, WEBSOCKET and GRAPHQL methods
+========================================
+GRPC grpcs://h/hello.HelloService/SayHello
+
+{"name": "x"}
+
+###
+WEBSOCKET ws://h/ws
+
+###
+GRAPHQL http://h/graphql
+
+query { a }
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (body)))
+  (section
+    (separator)
+    (request
+      (method)
+      (target)))
+  (section
+    (separator)
+    (request
+      (method)
+      (target)
+      (body))))

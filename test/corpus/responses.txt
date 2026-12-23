@@ -1,0 +1,128 @@
+========================================
+Handler script and file
+========================================
+GET http://h
+
+> {% client.test("ok", () => {}) %}
+
+###
+GET http://h
+
+> ./check.js
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (response_handler
+        (script
+          (script_body)))))
+  (section
+    (separator)
+    (request
+      (method)
+      (target)
+      (response_handler
+        (path)))))
+
+========================================
+Multi-line handler
+========================================
+GET http://h
+
+> {%
+  client.log("a");
+%}
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (response_handler
+        (script
+          (script_body))))))
+
+========================================
+Redirects in either order
+========================================
+GET http://h
+
+>> out/{{name}}.json
+> {% x %}
+
+###
+GET http://h
+
+> {% x %}
+>>! out.json
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (output_file
+        (path
+          (variable
+            (variable_expression))))
+      (response_handler
+        (script
+          (script_body)))))
+  (section
+    (separator)
+    (request
+      (method)
+      (target)
+      (response_handler
+        (script
+          (script_body)))
+      (output_file
+        (path)))))
+
+========================================
+Difference file
+========================================
+GET http://h
+
+<> ./previous.json
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (difference_file
+        (path)))))
+
+========================================
+Body then handler then comment
+========================================
+POST http://h
+
+body
+
+> {% x %}
+# after
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (body)
+      (response_handler
+        (script
+          (script_body)))
+      (comment))))

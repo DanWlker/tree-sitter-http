@@ -1,0 +1,165 @@
+========================================
+Separators and names
+========================================
+### first
+GET http://h/1
+
+####
+GET http://h/2
+
+---
+
+(document
+  (section
+    (separator
+      (separator_name))
+    (request
+      (method)
+      (target)))
+  (section
+    (separator)
+    (request
+      (method)
+      (target))))
+
+========================================
+Directives
+========================================
+# @name login
+# @name = other
+// @no-redirect
+# @timeout 2 m
+# just a comment
+GET http://h
+
+---
+
+(document
+  (section
+    (directive
+      (directive_name)
+      (directive_value))
+    (directive
+      (directive_name)
+      (directive_value))
+    (directive
+      (directive_name))
+    (directive
+      (directive_name)
+      (directive_value))
+    (comment)
+    (request
+      (method)
+      (target))))
+
+========================================
+File variables
+========================================
+@host = example.com
+@url={{host}}/api
+@empty =
+GET {{url}}
+
+---
+
+(document
+  (section
+    (file_variable
+      (variable_name)
+      (value))
+    (file_variable
+      (variable_name)
+      (value
+        (variable
+          (variable_expression))))
+    (file_variable
+      (variable_name))
+    (request
+      (method)
+      (target
+        (variable
+          (variable_expression))))))
+
+========================================
+Import and run
+========================================
+import ./other.http
+run ./all.http
+run #Request name
+run #login (@host=example.com, @user={{u}},)
+
+---
+
+(document
+  (section
+    (import
+      (path))
+    (run
+      (run_target))
+    (run
+      (run_target))
+    (run
+      (run_target)
+      (run_override
+        (variable_name)
+        (value))
+      (run_override
+        (variable_name)
+        (value
+          (variable
+            (variable_expression)))))))
+
+========================================
+Common script
+========================================
+={% import { log } from "logger" %}
+= ./shared.js
+
+---
+
+(document
+  (section
+    (common_script
+      (script
+        (script_body)))
+    (common_script
+      (path))))
+
+========================================
+Pre-request script
+========================================
+< {%
+  request.variables.set("a", "1")
+%}
+< ./pre.js
+GET http://h
+
+---
+
+(document
+  (section
+    (pre_request_script
+      (script
+        (script_body)))
+    (pre_request_script
+      (path))
+    (request
+      (method)
+      (target))))
+
+========================================
+Blank lines and comments only
+========================================
+
+# hi
+
+###
+
+
+---
+
+(document
+  (section
+    (comment))
+  (section
+    (separator)))

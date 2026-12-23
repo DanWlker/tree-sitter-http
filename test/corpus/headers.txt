@@ -1,0 +1,79 @@
+========================================
+Headers with variables
+========================================
+GET http://h
+Authorization: Bearer {{token}}
+X-A:1
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (header
+        (header_name)
+        (value
+          (variable
+            (variable_expression))))
+      (header
+        (header_name)
+        (value)))))
+
+========================================
+Header without a colon
+========================================
+GET http://h
+notaheader
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (header
+        (header_name)))))
+
+========================================
+Comments between headers
+========================================
+GET http://h
+# one
+X-A: 1
+// two
+X-B: 2
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (comment)
+      (header
+        (header_name)
+        (value))
+      (comment)
+      (header
+        (header_name)
+        (value)))))
+
+========================================
+Handler line right after the request line is a header
+========================================
+GET http://h
+> {% x %}
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (header
+        (header_name)))))
