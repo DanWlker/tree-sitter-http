@@ -223,3 +223,42 @@ GET http://h
     (request
       (method)
       (target))))
+========================================|||
+=== followed by text is an error
+========================================|||
+WEBSOCKET ws://h
+
+a
+=== after
+b
+
+---|||
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (body
+        (ERROR
+          (directive_name))))))
+
+========================================|||
+===text, >>x and >>!x with no space are body text
+========================================|||
+POST http://h
+
+a
+===after
+>>y
+>>!z
+
+---|||
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (body))))
+

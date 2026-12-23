@@ -126,3 +126,41 @@ body
         (script
           (script_body)))
       (comment))))
+
+========================================
+Percent signs inside a script
+========================================
+GET http://h
+
+> {% a % b; c %= 2; "100%%" %}
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (response_handler
+        (script
+          (script_body))))))
+
+========================================
+Script ending in % before %} is an error
+========================================
+GET http://h
+
+> {% a %%}
+
+---
+
+(document
+  (section
+    (request
+      (method)
+      (target)
+      (response_handler
+        (script
+          (script_body)
+          (ERROR
+            (UNEXPECTED '%')))))))

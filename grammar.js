@@ -55,6 +55,9 @@ export default grammar({
       seq(optional(alias($._first_section, $.section)), repeat($.section)),
 
     // Only the first section may start without `###`.
+    // `import` and `=` (common script) parse anywhere before a request. ijhttp only honours
+    // them at the top of the file and silently runs nothing otherwise, so the reader reports
+    // a misplaced one; that gives a clearer error than a parse failure here.
     _first_section: ($) =>
       choice(seq(repeat1($._item), optional($.request)), $.request),
 
@@ -176,7 +179,9 @@ export default grammar({
         optional(field("body", $.script_body)),
         "%}",
       ),
-    script_body: (_) => /([^%]|%[^}])+/,
+    // Up to the first `%}`, as in ijhttp. A script ending in `%` (`7 %%}`) is an error here,
+    // and a JS syntax error in ijhttp.
+    script_body: (_) => /([^%]|%+[^%}])+/,
 
     request: ($) =>
       prec.right(
@@ -255,18 +260,17 @@ export default grammar({
     input_file: ($) =>
       seq(lineStart(/<[ \t]+/, "<"), field("path", $.path), NL),
 
-    // WebSocket messages. A line that is only `===` or `=== wait-for-server`.
+    // WebSocket messages: a line that is only `===` or `=== wait-for-server`. Anything else
+    // after `=== ` is a parse error: ijhttp sends `=== ` and silently drops the rest of the
+    // body. `===text` with no space is body text, as in ijhttp.
     message_separator: ($) =>
       choice(
         lineStart(/===[ \t]*(\r?\n|\r)/, "==="),
-        field(
-          "wait",
-          alias(
-            token(
-              prec(PREC.LINE_START, /===[ \t]+wait-for-server[ \t]*(\r?\n|\r)/),
-            ),
-            $.wait_for_server,
-          ),
+        seq(
+          lineStart(/===[ \t]+/, "==="),
+          field("wait", alias("wait-for-server", $.wait_for_server)),
+          optional(WS),
+          NL,
         ),
       ),
 

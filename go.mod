@@ -1,4 +1,4 @@
-module github.com/DanWlker/tree-sitter-http.git
+module github.com/DanWlker/tree-sitter-http
 
 go 1.23
 

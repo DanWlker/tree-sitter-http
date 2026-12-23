@@ -939,7 +939,7 @@
     },
     "script_body": {
       "type": "PATTERN",
-      "value": "([^%]|%[^}])+"
+      "value": "([^%]|%+[^%}])+"
     },
     "request": {
       "type": "PREC_RIGHT",
@@ -1539,24 +1539,70 @@
           "value": "==="
         },
         {
-          "type": "FIELD",
-          "name": "wait",
-          "content": {
-            "type": "ALIAS",
-            "content": {
-              "type": "TOKEN",
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "ALIAS",
               "content": {
-                "type": "PREC",
-                "value": 3,
+                "type": "TOKEN",
                 "content": {
-                  "type": "PATTERN",
-                  "value": "===[ \\t]+wait-for-server[ \\t]*(\\r?\\n|\\r)"
+                  "type": "PREC",
+                  "value": 3,
+                  "content": {
+                    "type": "PATTERN",
+                    "value": "===[ \\t]+"
+                  }
                 }
+              },
+              "named": false,
+              "value": "==="
+            },
+            {
+              "type": "FIELD",
+              "name": "wait",
+              "content": {
+                "type": "ALIAS",
+                "content": {
+                  "type": "STRING",
+                  "value": "wait-for-server"
+                },
+                "named": true,
+                "value": "wait_for_server"
               }
             },
-            "named": true,
-            "value": "wait_for_server"
-          }
+            {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "PATTERN",
+                  "value": "[ \\t]+"
+                },
+                {
+                  "type": "BLANK"
+                }
+              ]
+            },
+            {
+              "type": "TOKEN",
+              "content": {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "STRING",
+                    "value": "\n"
+                  },
+                  {
+                    "type": "STRING",
+                    "value": "\r\n"
+                  },
+                  {
+                    "type": "STRING",
+                    "value": "\r"
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     },

@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.13)
 project(tree-sitter-http
         VERSION "0.1.0"
         DESCRIPTION "HTTP grammar for tree-sitter"
-        HOMEPAGE_URL "https://github.com/DanWlker/tree-sitter-http.git"
+        HOMEPAGE_URL "https://github.com/DanWlker/tree-sitter-http"
         LANGUAGES C)
 
 option(BUILD_SHARED_LIBS "Build using shared libraries" ON)

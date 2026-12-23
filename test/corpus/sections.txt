@@ -163,3 +163,19 @@ Blank lines and comments only
     (comment))
   (section
     (separator)))
+
+========================================
+Import after a variable parses (the reader reports it)
+========================================
+@a = 1
+import other.http
+
+---
+
+(document
+  (section
+    (file_variable
+      (variable_name)
+      (value))
+    (import
+      (path))))
