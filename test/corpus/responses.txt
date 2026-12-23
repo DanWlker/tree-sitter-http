@@ -176,8 +176,7 @@ GET http://h
 ---
 
 ========================================
-Unclosed script stops at ### with an error
-:error
+Unclosed script ends at ###; the next request still parses
 ========================================
 GET http://a
 
@@ -189,3 +188,60 @@ GET http://b
 > {% x %}
 
 ---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      handler: (response_handler
+        (unclosed_script
+          body: (script_body)))))
+  (section
+    (separator)
+    (request
+      method: (method)
+      url: (url)
+      handler: (response_handler
+        (script
+          body: (script_body))))))
+
+========================================
+Unclosed script at the end of the file
+========================================
+GET http://a
+
+> {% client.log(1)
+client.log(2)
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      handler: (response_handler
+        (unclosed_script
+          body: (script_body))))))
+
+========================================
+Unclosed script after other response lines
+========================================
+GET http://a
+
+>> out.json
+> {% client.log(1)
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      output: (output_file
+        path: (path))
+      handler: (response_handler
+        (unclosed_script
+          body: (script_body))))))

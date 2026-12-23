@@ -407,6 +407,10 @@
         {
           "type": "script",
           "named": true
+        },
+        {
+          "type": "unclosed_script",
+          "named": true
         }
       ]
     }
@@ -566,6 +570,22 @@
     "type": "separator_name",
     "named": true,
     "fields": {}
+  },
+  {
+    "type": "unclosed_script",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "script_body",
+            "named": true
+          }
+        ]
+      }
+    }
   },
   {
     "type": "url",

@@ -59,7 +59,14 @@ const requestOf = (
         optional(field("body", body)),
         // Comments only after a handler or redirect: in the body they're text.
         optional(
-          seq($._response_item, repeat(choice($._response_item, $.comment, $._blank_line))),
+          choice(
+            seq(
+              $._response_item,
+              repeat(choice($._response_item, $.comment, $._blank_line)),
+              optional(field("handler", alias($._unclosed_handler, $.response_handler))),
+            ),
+            field("handler", alias($._unclosed_handler, $.response_handler)),
+          ),
         ),
       ),
     ),
@@ -328,6 +335,12 @@ export default grammar({
       ),
 
     message_action: (_) => /[^\r\n]+/,
+
+    // `> {%` with no `%}` before the next `###` or the end of the file. Only the last thing in
+    // a request, so the request after it still parses; the reader reports it.
+    _unclosed_handler: ($) => seq(lineStart(/>[ \t\f]+/, ">"), $.unclosed_script),
+    unclosed_script: ($) =>
+      seq(token(prec(PREC.BRACE, "{%")), optional(field("body", $.script_body))),
 
     response_handler: ($) =>
       seq(lineStart(/>[ \t\f]+/, ">"), $._script_or_path, NL),

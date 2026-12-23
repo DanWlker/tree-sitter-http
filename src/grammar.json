@@ -1057,30 +1057,69 @@
                         "type": "CHOICE",
                         "members": [
                           {
-                            "type": "SEQ",
+                            "type": "CHOICE",
                             "members": [
                               {
-                                "type": "SYMBOL",
-                                "name": "_response_item"
+                                "type": "SEQ",
+                                "members": [
+                                  {
+                                    "type": "SYMBOL",
+                                    "name": "_response_item"
+                                  },
+                                  {
+                                    "type": "REPEAT",
+                                    "content": {
+                                      "type": "CHOICE",
+                                      "members": [
+                                        {
+                                          "type": "SYMBOL",
+                                          "name": "_response_item"
+                                        },
+                                        {
+                                          "type": "SYMBOL",
+                                          "name": "comment"
+                                        },
+                                        {
+                                          "type": "SYMBOL",
+                                          "name": "_blank_line"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "type": "CHOICE",
+                                    "members": [
+                                      {
+                                        "type": "FIELD",
+                                        "name": "handler",
+                                        "content": {
+                                          "type": "ALIAS",
+                                          "content": {
+                                            "type": "SYMBOL",
+                                            "name": "_unclosed_handler"
+                                          },
+                                          "named": true,
+                                          "value": "response_handler"
+                                        }
+                                      },
+                                      {
+                                        "type": "BLANK"
+                                      }
+                                    ]
+                                  }
+                                ]
                               },
                               {
-                                "type": "REPEAT",
+                                "type": "FIELD",
+                                "name": "handler",
                                 "content": {
-                                  "type": "CHOICE",
-                                  "members": [
-                                    {
-                                      "type": "SYMBOL",
-                                      "name": "_response_item"
-                                    },
-                                    {
-                                      "type": "SYMBOL",
-                                      "name": "comment"
-                                    },
-                                    {
-                                      "type": "SYMBOL",
-                                      "name": "_blank_line"
-                                    }
-                                  ]
+                                  "type": "ALIAS",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "_unclosed_handler"
+                                  },
+                                  "named": true,
+                                  "value": "response_handler"
                                 }
                               }
                             ]
@@ -1168,30 +1207,69 @@
                         "type": "CHOICE",
                         "members": [
                           {
-                            "type": "SEQ",
+                            "type": "CHOICE",
                             "members": [
                               {
-                                "type": "SYMBOL",
-                                "name": "_response_item"
+                                "type": "SEQ",
+                                "members": [
+                                  {
+                                    "type": "SYMBOL",
+                                    "name": "_response_item"
+                                  },
+                                  {
+                                    "type": "REPEAT",
+                                    "content": {
+                                      "type": "CHOICE",
+                                      "members": [
+                                        {
+                                          "type": "SYMBOL",
+                                          "name": "_response_item"
+                                        },
+                                        {
+                                          "type": "SYMBOL",
+                                          "name": "comment"
+                                        },
+                                        {
+                                          "type": "SYMBOL",
+                                          "name": "_blank_line"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "type": "CHOICE",
+                                    "members": [
+                                      {
+                                        "type": "FIELD",
+                                        "name": "handler",
+                                        "content": {
+                                          "type": "ALIAS",
+                                          "content": {
+                                            "type": "SYMBOL",
+                                            "name": "_unclosed_handler"
+                                          },
+                                          "named": true,
+                                          "value": "response_handler"
+                                        }
+                                      },
+                                      {
+                                        "type": "BLANK"
+                                      }
+                                    ]
+                                  }
+                                ]
                               },
                               {
-                                "type": "REPEAT",
+                                "type": "FIELD",
+                                "name": "handler",
                                 "content": {
-                                  "type": "CHOICE",
-                                  "members": [
-                                    {
-                                      "type": "SYMBOL",
-                                      "name": "_response_item"
-                                    },
-                                    {
-                                      "type": "SYMBOL",
-                                      "name": "comment"
-                                    },
-                                    {
-                                      "type": "SYMBOL",
-                                      "name": "_blank_line"
-                                    }
-                                  ]
+                                  "type": "ALIAS",
+                                  "content": {
+                                    "type": "SYMBOL",
+                                    "name": "_unclosed_handler"
+                                  },
+                                  "named": true,
+                                  "value": "response_handler"
                                 }
                               }
                             ]
@@ -1820,6 +1898,63 @@
     "message_action": {
       "type": "PATTERN",
       "value": "[^\\r\\n]+"
+    },
+    "_unclosed_handler": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "TOKEN",
+            "content": {
+              "type": "PREC",
+              "value": 3,
+              "content": {
+                "type": "PATTERN",
+                "value": ">[ \\t\\f]+"
+              }
+            }
+          },
+          "named": false,
+          "value": ">"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "unclosed_script"
+        }
+      ]
+    },
+    "unclosed_script": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "TOKEN",
+          "content": {
+            "type": "PREC",
+            "value": 4,
+            "content": {
+              "type": "STRING",
+              "value": "{%"
+            }
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "body",
+              "content": {
+                "type": "SYMBOL",
+                "name": "script_body"
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        }
+      ]
     },
     "response_handler": {
       "type": "SEQ",
