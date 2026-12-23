@@ -304,3 +304,23 @@ POST http://h
 < {{dir}}/in.json
 
 ---|||
+
+========================================|||
+A comment after === is its action
+========================================|||
+WEBSOCKET ws://h/ws
+
+one
+===  // message separator
+two
+
+---|||
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      body: (body
+        (message_separator
+          action: (message_action))))))

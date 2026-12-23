@@ -88,3 +88,24 @@ X-Fold: first
 Accept: a
 
 ---
+
+========================================
+A comment after a header value is part of the value
+========================================
+GET http://h
+X-Test: value // not a comment
+Accept: a # b
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      header: (header
+        name: (header_name)
+        value: (value))
+      header: (header
+        name: (header_name)
+        value: (value)))))
