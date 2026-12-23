@@ -96,16 +96,27 @@ export default grammar({
     // After a URL line, its newline may end the request line or lead to an indented continuation
     // line. Only the line after the newline tells, and LR looks one token ahead, so GLR tries both.
     [$.url],
+    // A comment or blank line before the first request may sit between `import` / `=` lines or
+    // start the first section; only a later line tells, so GLR tries both (see `document`).
+    [$.document],
+    [$.document, $._item],
+    [$._item],
   ],
 
   rules: {
+    // ijhttp's order: `import` lines, then `=` scripts, then the first section. Anything else is
+    // a parse error, here and after a `###`. Comments may sit anywhere among them; when a
+    // comment could go either way, it goes to the section (prec.dynamic), so the comments
+    // right before the first request belong to it.
     document: ($) =>
-      seq(optional(alias($._first_section, $.section)), repeat($.section)),
+      seq(
+        repeat(choice($._blank_line, prec.dynamic(-1, $.comment), $.import)),
+        repeat(choice($._blank_line, prec.dynamic(-1, $.comment), $.common_script)),
+        optional(alias($._first_section, $.section)),
+        repeat($.section),
+      ),
 
     // Only the first section may start without `###`.
-    // `import` and `=` (common script) parse anywhere before a request. ijhttp only honours
-    // them at the top of the file and silently runs nothing otherwise, so the reader reports
-    // a misplaced one; that gives a clearer error than a parse failure here.
     _first_section: ($) =>
       choice(seq(repeat1($._item), optional($.request)), $.request),
 
@@ -126,9 +137,7 @@ export default grammar({
         $.comment,
         $.directive,
         $.file_variable,
-        $.import,
         $.run,
-        $.common_script,
         $.pre_request_script,
       ),
 

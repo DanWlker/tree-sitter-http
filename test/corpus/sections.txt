@@ -91,9 +91,9 @@ run #login (@host=example.com, @user={{u}})
 ---
 
 (document
+  (import
+    path: (path))
   (section
-    (import
-      path: (path))
     (run
       target: (run_target))
     (run
@@ -142,9 +142,9 @@ run ./x{.http
 ---
 
 (document
+  (import
+    path: (path))
   (section
-    (import
-      path: (path))
     (run
       target: (run_target))))
 
@@ -166,13 +166,12 @@ Common script
 ---
 
 (document
-  (section
-    (common_script
-      (script
-        body: (script_body)))
-    (common_script
-      (script
-        body: (script_body)))))
+  (common_script
+    (script
+      body: (script_body)))
+  (common_script
+    (script
+      body: (script_body))))
 
 ========================================
 Common script from a file is an error
@@ -225,20 +224,65 @@ Blank lines and comments only
     (separator)))
 
 ========================================
-Import after a variable parses (the reader reports it)
+import after a variable is an error
+:error
 ========================================
 @a = 1
 import other.http
 
 ---
 
+========================================
+import after a common script is an error
+:error
+========================================
+= {% a %}
+import other.http
+
+---
+
+========================================
+import or = after ### is an error
+:error
+========================================
+### first
+GET http://h
+
+###
+= {% a %}
+
+---
+
+========================================
+Comments among imports and common scripts
+========================================
+# top
+import a.http
+# between
+= {% a %}
+# before the request
+# @name get-me
+GET http://h
+
+---
+
 (document
+  (comment)
+  (import
+    path: (path))
+  (comment)
+  (common_script
+    (script
+      body: (script_body)))
   (section
-    (file_variable
-      name: (variable_name)
-      value: (value))
-    (import
-      path: (path))))
+    (comment)
+    (directive
+      name: (directive_name)
+      value: (directive_value))
+    (request
+      method: (method)
+      url: (url))))
+
 
 ========================================
 # @ lines that aren't directives are comments
@@ -278,6 +322,16 @@ Variable in a pre-request script path is an error
 :error
 ========================================
 < {{dir}}/pre.js
+GET http://h
+
+---
+
+========================================
+Directive above an import is an error
+:error
+========================================
+# @name named
+import other.http
 GET http://h
 
 ---

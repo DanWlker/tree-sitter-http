@@ -90,6 +90,18 @@
       "required": false,
       "types": [
         {
+          "type": "comment",
+          "named": true
+        },
+        {
+          "type": "common_script",
+          "named": true
+        },
+        {
+          "type": "import",
+          "named": true
+        },
+        {
           "type": "section",
           "named": true
         }
@@ -464,19 +476,11 @@
           "named": true
         },
         {
-          "type": "common_script",
-          "named": true
-        },
-        {
           "type": "directive",
           "named": true
         },
         {
           "type": "file_variable",
-          "named": true
-        },
-        {
-          "type": "import",
           "named": true
         },
         {
