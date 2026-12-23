@@ -12,7 +12,8 @@
  * - After the blank line it's the body, until a `> ` handler, `>> ` / `>>! ` redirect,
  *   `<> ` diff, or `###`. In the body, `#` and `//` lines are text.
  *
- * The body is kept as text with variables, `< file` inputs and `===` message separators.
+ * The body is kept as text with variables and `< file` inputs. In a `WEBSOCKET` request it also
+ * has `===` message separators; elsewhere a `===` line is text, as the spec says (§3.2.3).
  * Whether it is multipart or form-urlencoded comes from `Content-Type`, so that's decided
  * by the code that reads the tree, not here.
  */
@@ -42,6 +43,31 @@ const assignment = (/** @type {RuleOrLiteral} */ name, /** @type {RuleOrLiteral}
   "=",
   optional(field("value", value)),
 ];
+
+/** A request: its request line, headers, body and response lines. */
+const requestOf = (
+  /** @type {GrammarSymbols<string>} */ $,
+  /** @type {RuleOrLiteral} */ requestLine,
+  /** @type {RuleOrLiteral} */ body,
+) =>
+  seq(
+    requestLine,
+    repeat(choice($.comment, $.directive, field("header", $.header))),
+    optional(
+      seq(
+        repeat1($._blank_line),
+        optional(field("body", body)),
+        // Comments only after a handler or redirect: in the body they're text.
+        optional(
+          seq($._response_item, repeat(choice($._response_item, $.comment, $._blank_line))),
+        ),
+      ),
+    ),
+  );
+
+/** A body: its lines, with blank lines inside or after it. */
+const bodyOf = (/** @type {RuleOrLiteral} */ line) =>
+  prec.right(seq(line, repeat(choice(line, prec(1, NL)))));
 
 /** A keyword or marker at the start of a line, including the whitespace after it. */
 const lineStart = (/** @type {RegExp} */ re, /** @type {string} */ name) =>
@@ -179,32 +205,27 @@ export default grammar({
     // and a JS syntax error in ijhttp.
     script_body: (_) => /([^%]|%+[^%}])+/,
 
+    // `WEBSOCKET` requests get their own body, the only one with `===` message separators.
     request: ($) =>
       prec.right(
-        seq(
-          $._request_line,
-          repeat(choice($.comment, $.directive, field("header", $.header))),
-          optional(
-            seq(
-              repeat1($._blank_line),
-              optional(field("body", $.body)),
-              // Comments only after a handler or redirect: in the body they're text.
-              optional(
-                seq(
-                  $._response_item,
-                  repeat(choice($._response_item, $.comment, $._blank_line)),
-                ),
-              ),
-            ),
-          ),
+        choice(
+          requestOf($, $._request_line, $.body),
+          requestOf($, $._websocket_request_line, alias($._websocket_body, $.body)),
         ),
       ),
 
     // Its own hidden rule so its optional parts aren't repeated in every later state of
     // `request` (336 → 246 states). The fields still land on `request`.
     _request_line: ($) =>
+      seq(optional(field("method", $.method)), $._request_target),
+    _websocket_request_line: ($) =>
       seq(
-        optional(field("method", $.method)),
+        // Beats the general method token, which matches the same text.
+        field("method", alias(token(prec(PREC.REQUEST_LINE + 1, /WEBSOCKET[ \t\f]+/)), $.method)),
+        $._request_target,
+      ),
+    _request_target: ($) =>
+      seq(
         field("url", $.url),
         optional(seq(WS, field("version", $.http_version))),
         optional(WS),
@@ -247,14 +268,11 @@ export default grammar({
     // Body text keeps every character, variables included. It starts at the first non-blank
     // line, and blank lines inside or after it belong to it. Trailing blank lines are the
     // reader's to trim.
-    body: ($) =>
-      prec.right(seq($._body_line, repeat(choice($._body_line, prec(1, NL))))),
+    body: ($) => bodyOf($._body_line),
     _body_line: ($) =>
-      choice(
-        seq(repeat1($._text_part), NL),
-        field("input", $.input_file),
-        $.message_separator,
-      ),
+      choice(seq(repeat1($._text_part), NL), field("input", $.input_file)),
+    _websocket_body: ($) =>
+      bodyOf(choice($._body_line, $.message_separator)),
 
     // < ./file.json, inside a body
     input_file: ($) =>
@@ -262,7 +280,8 @@ export default grammar({
 
     // WebSocket messages: a line that is only `===` or `=== wait-for-server`. Anything else
     // after `=== ` is a parse error: ijhttp sends `=== ` and silently drops the rest of the
-    // body. `===text` with no space is body text, as in ijhttp.
+    // body. `===text` with no space is body text, as in ijhttp. ijhttp also treats `===` lines
+    // as separators in other requests' bodies, joining them to the line before; we don't.
     message_separator: ($) =>
       choice(
         // The newline is in the token: with no lookahead, it's how "only `===` on the line" is

@@ -262,3 +262,35 @@ a
       method: (method)
       url: (url)
       body: (body))))
+
+========================================|||
+=== lines are text outside WebSocket requests
+========================================|||
+POST http://h
+
+Title
+===
+=== wait-for-server
+=== other
+
+---|||
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      body: (body))))
+
+========================================|||
+=== after a WebSocket handler is an error
+:error
+========================================|||
+WEBSOCKET ws://h/ws
+
+first
+> {% x %}
+=== wait-for-server
+second
+
+---|||
