@@ -83,7 +83,7 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 ### Scripts
 
 22. **A script ends at the first `%}`,** as in ijhttp. A script ending in `%` (`7 %%}`) is a parse error; in ijhttp it's a JavaScript syntax error.
-23. **A script line starting with `###` is a parse error** (spec §3.2.4 bars `###` in a script). Without this, an unclosed `{%` would run on to the next request's `%}` and swallow it. ijhttp splits the script at `###` and tries to run the rest as a request.
+23. **A script line starting with `###` is a parse error.** Spec §3.2.4 says an in-place script "can't contain '%}' or request separator ('###')"; a separator is a line starting with `###` (§2.5), so only such a line is barred. `###` elsewhere in a line, or after indentation, is script text. ijhttp does the same: `"a###b"` and an indented `###` inside a JavaScript string run fine, but at the start of a line it splits the script there and tries to run the rest as a request. Without this rule, an unclosed `{%` would run on to the next request's `%}` and swallow it. The JetBrains docs say nothing about `###` or `%}` in scripts.
 
 ### `run`
 
@@ -91,4 +91,4 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 
 ### Highlighting
 
-25. **Scripts are injected as JavaScript.** Bodies are not injected as JSON or anything else, because the language would depend on the request's `Content-Type` value.
+25. **Injections: scripts are JavaScript; bodies are JSON or XML when the request has a literal `Content-Type` naming it** (decided 2026-12-23). The header name is matched in any letter case, and the value only needs to contain `json` or `xml` (`application/problem+json`, `text/xml`). A `Content-Type: {{variable}}` isn't known to the parser, so that body stays plain, and so does any other type. `{{variables}}`, `< file` lines and `===` separators are left out of the injected text, so `{"a": {{v}}}` shows a JSON error where the variable was. A variable whose own name contains `json` or `xml` (`{{jsonType}}`) still triggers the injection. A WebSocket body's messages are injected together, which JSON accepts as several values.
