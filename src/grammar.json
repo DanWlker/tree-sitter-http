@@ -1034,12 +1034,8 @@
                   "type": "FIELD",
                   "name": "version",
                   "content": {
-                    "type": "PREC_DYNAMIC",
-                    "value": 1,
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "http_version"
-                    }
+                    "type": "SYMBOL",
+                    "name": "http_version"
                   }
                 }
               ]
@@ -1119,7 +1115,7 @@
         "value": 2,
         "content": {
           "type": "PATTERN",
-          "value": "(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT|GRAPHQL|WEBSOCKET|GRPC)[ \\t\\f]+"
+          "value": "[A-Z]+[ \\t\\f]+"
         }
       }
     },
@@ -1130,7 +1126,7 @@
         "value": 2,
         "content": {
           "type": "PATTERN",
-          "value": "HTTP\\/[0-9]+(\\.[0-9]+)?( \\(Prior Knowledge\\))?"
+          "value": "HTTP\\/[0-9][^\\s]*( \\([^)\\r\\n]*\\))?"
         }
       }
     },
@@ -1180,57 +1176,27 @@
       ]
     },
     "_url_line": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "_url_part"
-        },
-        {
-          "type": "REPEAT",
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "PATTERN",
-                    "value": "[ \\t\\f]+"
-                  },
-                  {
-                    "type": "BLANK"
-                  }
-                ]
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_url_part"
-              }
-            ]
+      "type": "REPEAT1",
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "TOKEN",
+            "content": {
+              "type": "PATTERN",
+              "value": "[^\\s{]+"
+            }
+          },
+          {
+            "type": "STRING",
+            "value": "{"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "variable"
           }
-        }
-      ]
-    },
-    "_url_part": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "TOKEN",
-          "content": {
-            "type": "PATTERN",
-            "value": "[^\\s{]+"
-          }
-        },
-        {
-          "type": "STRING",
-          "value": "{"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "variable"
-        }
-      ]
+        ]
+      }
     },
     "header": {
       "type": "SEQ",
@@ -1256,32 +1222,19 @@
           ]
         },
         {
+          "type": "STRING",
+          "value": ":"
+        },
+        {
           "type": "CHOICE",
           "members": [
             {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "STRING",
-                  "value": ":"
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "value",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "value"
-                      }
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
-                }
-              ]
+              "type": "FIELD",
+              "name": "value",
+              "content": {
+                "type": "SYMBOL",
+                "name": "value"
+              }
             },
             {
               "type": "BLANK"
@@ -1791,9 +1744,6 @@
   "conflicts": [
     [
       "url"
-    ],
-    [
-      "_url_line"
     ]
   ],
   "precedences": [],

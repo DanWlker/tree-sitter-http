@@ -52,18 +52,13 @@ GET http://localhost/x HTTP/2 (Prior Knowledge)
       version: (http_version))))
 
 ========================================
-URL with spaces before version
+URL with a space is an error
+:error
 ========================================
 GET http://h/a b?q=x y HTTP/1.1
 
 ---
 
-(document
-  (section
-    (request
-      method: (method)
-      url: (url)
-      version: (http_version))))
 
 ========================================
 Multi-line URL
@@ -197,9 +192,19 @@ GEThttp://h/xHTTP/1.1
       version: (http_version))))
 
 ========================================
-HTTP/ without digits is not a version
+HTTP/ without a digit is an error
+:error
 ========================================
 GET http://h HTTP/.
+
+---
+
+========================================
+Any uppercase word is a method
+========================================
+PURGE http://h/a
+###
+A http://h/b
 
 ---
 
@@ -207,4 +212,55 @@ GET http://h HTTP/.
   (section
     (request
       method: (method)
+      url: (url)))
+  (section
+    (separator)
+    (request
+      method: (method)
       url: (url))))
+
+========================================
+Lowercase, digits or dashes make it part of the URL
+========================================
+get.example.com/a
+###
+M-SEARCH.local/b
+###
+FOO2.local/c
+
+---
+
+(document
+  (section
+    (request
+      url: (url)))
+  (section
+    (separator)
+    (request
+      url: (url)))
+  (section
+    (separator)
+    (request
+      url: (url))))
+
+========================================
+Any HTTP version and mode parse; the reader checks them
+========================================
+GET http://h/a HTTP/3
+###
+GET http://h/b HTTP/1.1 (Prior Knowledge)
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      version: (http_version)))
+  (section
+    (separator)
+    (request
+      method: (method)
+      url: (url)
+      version: (http_version))))

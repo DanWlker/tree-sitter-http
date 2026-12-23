@@ -22,7 +22,7 @@ X-A:1
         value: (value)))))
 
 ========================================
-Header without a colon
+Header without a colon is an error
 ========================================
 GET http://h
 notaheader
@@ -34,8 +34,8 @@ notaheader
     (request
       method: (method)
       url: (url)
-      header: (header
-        name: (header_name)))))
+      (ERROR
+        (header_name)))))
 
 ========================================
 Comments between headers
@@ -63,7 +63,7 @@ X-B: 2
         value: (value)))))
 
 ========================================
-Handler line right after the request line is a header
+Handler line right after the request line is an error
 ========================================
 GET http://h
 > {% x %}
@@ -75,5 +75,5 @@ GET http://h
     (request
       method: (method)
       url: (url)
-      header: (header
-        name: (header_name)))))
+      (ERROR
+        (header_name)))))

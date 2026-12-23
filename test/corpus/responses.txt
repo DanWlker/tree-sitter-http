@@ -128,6 +128,26 @@ body
       (comment))))
 
 ========================================
+A line starting with "> " ends the body, even if meant as text
+========================================
+POST http://h
+
+>no space is text
+body
+> This is ordinary body text
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      body: (body)
+      handler: (response_handler
+        path: (path)))))
+
+========================================
 Percent signs inside a script
 ========================================
 GET http://h

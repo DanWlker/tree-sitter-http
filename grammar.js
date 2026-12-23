@@ -8,7 +8,7 @@
  * - Before the request line: comments, `# @directive`s, `@var = value`, `import`, `run`,
  *   `= {% %}` (common script) and `< {% %}` (pre-request script).
  * - After the request line, every line up to the first blank line is a header.
- *   Comments are skipped. A line with no colon is a header with no value, as in ijhttp.
+ *   Comments are skipped. A header needs a colon (spec §3.2.2): a line without one is an error.
  * - After the blank line it's the body, until a `> ` handler, `>> ` / `>>! ` redirect,
  *   `<> ` diff, or `###`. In the body, `#` and `//` lines are text.
  *
@@ -35,6 +35,14 @@ const NL = token(choice("\n", "\r\n", "\r"));
 // The spec's whitespace: space, tab and form feed (§2.3).
 const WS = /[ \t\f]+/;
 
+/** `name = value`, shared by `@name = value` lines and `run` overrides. */
+const assignment = (/** @type {RuleOrLiteral} */ name, /** @type {RuleOrLiteral} */ value) => [
+  field("name", name),
+  optional(WS),
+  "=",
+  optional(field("value", value)),
+];
+
 /** A keyword or marker at the start of a line, including the whitespace after it. */
 const lineStart = (/** @type {RegExp} */ re, /** @type {string} */ name) =>
   alias(token(prec(PREC.LINE_START, re)), name);
@@ -45,10 +53,9 @@ export default grammar({
   extras: (_) => [],
 
   conflicts: ($) => [
-    // After a URL line and its newline, an indented line continues the URL; a blank line doesn't.
+    // After a URL line, its newline may end the request line or lead to an indented continuation
+    // line. Only the line after the newline tells, and LR looks one token ahead, so GLR tries both.
     [$.url],
-    // WS inside the URL, before the HTTP version, or trailing.
-    [$._url_line],
   ],
 
   rules: {
@@ -108,14 +115,7 @@ export default grammar({
 
     // @name = value
     file_variable: ($) =>
-      seq(
-        lineStart(/@/, "@"),
-        field("name", $.variable_name),
-        optional(WS),
-        "=",
-        optional(field("value", $.value)),
-        NL,
-      ),
+      seq(lineStart(/@/, "@"), ...assignment($.variable_name, $.value), NL),
     variable_name: (_) => /[^\s=]+/,
 
     import: ($) =>
@@ -147,20 +147,14 @@ export default grammar({
     _run_comma: (_) => alias(/[ \t\f]*,[ \t\f]*/, ","),
     run_target: ($) =>
       repeat1(choice(token(/[^\r\n({]+/), "{", $.variable)),
+    // Name and value also stop at `,` and `)`. ijhttp ends the list at the first `)` and
+    // drops the rest, and ignores every override when a value holds a bare comma.
     run_override: ($) =>
       seq(
         "@",
-        field("name", alias(/[^\s=,)]+/, $.variable_name)),
-        optional(WS),
-        "=",
-        optional(
-          field(
-            "value",
-            alias(
-              repeat1(choice(token(/[^\r\n,){]+/), "{", $.variable)),
-              $.value,
-            ),
-          ),
+        ...assignment(
+          alias(/[^\s=,)]+/, $.variable_name),
+          alias(repeat1(choice(token(/[^\r\n,){]+/), "{", $.variable)), $.value),
         ),
       ),
 
@@ -212,8 +206,7 @@ export default grammar({
       seq(
         optional(field("method", $.method)),
         field("url", $.url),
-        // Dynamic precedence: when the URL could also swallow `HTTP/1.1`, the version wins.
-        optional(seq(WS, field("version", prec.dynamic(1, $.http_version)))),
+        optional(seq(WS, field("version", $.http_version))),
         optional(WS),
         NL,
       ),
@@ -225,32 +218,28 @@ export default grammar({
         field("diff", $.difference_file),
       ),
 
-    // The spec's `method required-whitespace`, as one token, so `GETTER.com/x` (no method,
-    // which the spec says means GET) stays a URL. The node's text ends in that whitespace.
-    method: (_) =>
-      token(
-        prec(
-          PREC.REQUEST_LINE,
-          /(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|TRACE|CONNECT|GRAPHQL|WEBSOCKET|GRPC)[ \t\f]+/,
-        ),
-      ),
+    // Any word of uppercase letters, as in ijhttp (`PURGE` works; `get`, `M-SEARCH` and
+    // `FOO2` are URLs). The spec's `method required-whitespace` is one token, so
+    // `GETTER.com/x` (no method, which the spec says means GET) stays a URL. The node's text
+    // ends in that whitespace.
+    method: (_) => token(prec(PREC.REQUEST_LINE, /[A-Z]+[ \t\f]+/)),
 
+    // Any `HTTP/<version>` with an optional `(mode)`, like `HTTP/2 (Prior Knowledge)`.
+    // The reader reports versions it doesn't support.
     http_version: (_) =>
-      // The spec's `HTTP/` digits `.` digits (§3.2.1), plus ijhttp's `HTTP/2` and
-      // `HTTP/2 (Prior Knowledge)`.
-      token(prec(PREC.REQUEST_LINE, /HTTP\/[0-9]+(\.[0-9]+)?( \(Prior Knowledge\))?/)),
+      token(prec(PREC.REQUEST_LINE, /HTTP\/[0-9][^\s]*( \([^)\r\n]*\))?/)),
 
-    // The URL. Spaces are allowed, as in ijhttp. Indented lines continue it.
+    // The URL has no spaces (spec §3.2.1): `GET http://h/a b` is an error. ijhttp would send
+    // `a%20b`. Indented lines continue it.
     url: ($) => seq($._url_line, repeat(seq(NL, WS, $._url_line))),
-    _url_line: ($) =>
-      seq($._url_part, repeat(seq(optional(WS), $._url_part))),
-    _url_part: ($) => choice(token(/[^\s{]+/), "{", $.variable),
+    _url_line: ($) => repeat1(choice(token(/[^\s{]+/), "{", $.variable)),
 
     header: ($) =>
       seq(
         field("name", $.header_name),
         optional(WS),
-        optional(seq(":", optional(field("value", $.value)))),
+        ":",
+        optional(field("value", $.value)),
         NL,
       ),
     header_name: (_) => /[^\s:]([^:\r\n]*[^\s:])?/,
@@ -276,6 +265,8 @@ export default grammar({
     // body. `===text` with no space is body text, as in ijhttp.
     message_separator: ($) =>
       choice(
+        // The newline is in the token: with no lookahead, it's how "only `===` on the line" is
+        // said; a separate NL would let `===` win over the body text `===text`.
         lineStart(/===[ \t\f]*(\r?\n|\r)/, "==="),
         seq(
           lineStart(/===[ \t\f]+/, "==="),
