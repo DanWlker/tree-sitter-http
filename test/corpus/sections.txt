@@ -86,7 +86,7 @@ Import and run
 import ./other.http
 run ./all.http
 run #Request name
-run #login (@host=example.com, @user={{u}},)
+run #login (@host=example.com, @user={{u}})
 
 ---
 
@@ -108,6 +108,54 @@ run #login (@host=example.com, @user={{u}},)
         value: (value
           (variable
             name: (variable_expression)))))))
+
+========================================
+Trailing comma in run overrides is an error
+:error
+========================================
+run #login (@a=1,)
+
+---
+
+========================================
+Variable in a run target is an error
+:error
+========================================
+run {{file}}
+
+---
+
+========================================
+Variable in an import path is an error
+:error
+========================================
+import {{file}}
+
+---
+
+========================================
+Single braces in run targets and import paths are text
+========================================
+import ./a{b}.http
+run ./x{.http
+
+---
+
+(document
+  (section
+    (import
+      path: (path))
+    (run
+      target: (run_target))))
+
+========================================
+Pre-request script needs a space after <
+:error
+========================================
+<{% a %}
+GET http://h
+
+---
 
 ========================================
 Common script
@@ -224,3 +272,12 @@ Accept: a
       header: (header
         name: (header_name)
         value: (value)))))
+
+========================================
+Variable in a pre-request script path is an error
+:error
+========================================
+< {{dir}}/pre.js
+GET http://h
+
+---

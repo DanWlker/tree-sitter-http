@@ -50,22 +50,6 @@
     }
   },
   {
-    "type": "difference_file",
-    "named": true,
-    "fields": {
-      "path": {
-        "multiple": false,
-        "required": true,
-        "types": [
-          {
-            "type": "path",
-            "named": true
-          }
-        ]
-      }
-    }
-  },
-  {
     "type": "directive",
     "named": true,
     "fields": {
@@ -288,16 +272,6 @@
           }
         ]
       },
-      "diff": {
-        "multiple": true,
-        "required": false,
-        "types": [
-          {
-            "type": "difference_file",
-            "named": true
-          }
-        ]
-      },
       "handler": {
         "multiple": true,
         "required": false,
@@ -454,21 +428,6 @@
           }
         ]
       }
-    }
-  },
-  {
-    "type": "run_target",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": false,
-      "types": [
-        {
-          "type": "variable",
-          "named": true
-        }
-      ]
     }
   },
   {
@@ -647,10 +606,6 @@
     "named": false
   },
   {
-    "type": "<>",
-    "named": false
-  },
-  {
     "type": "=",
     "named": false
   },
@@ -697,6 +652,10 @@
   {
     "type": "run",
     "named": false
+  },
+  {
+    "type": "run_target",
+    "named": true
   },
   {
     "type": "variable_expression",

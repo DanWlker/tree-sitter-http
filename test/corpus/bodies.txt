@@ -294,3 +294,13 @@ first
 second
 
 ---|||
+
+========================================|||
+Variable in an input file path is an error
+:error
+========================================|||
+POST http://h
+
+< {{dir}}/in.json
+
+---|||

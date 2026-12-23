@@ -79,6 +79,10 @@ const bodyOf = (/** @type {RuleOrLiteral} */ line) =>
 // One character of a script, or a run of `%` not followed by `}`, within a line.
 const SCRIPT_CHAR = String.raw`[^%\r\n]|%+[^%}\r\n]`;
 
+// A path where ijhttp doesn't substitute {{variables}} (import, `< file` in a body, `< file.js`,
+// `> file.js`): `{{` is an error, a single `{` is text. Only `>>` / `>>!` paths take variables.
+const PLAIN_PATH = /([^\r\n{]|\{[^\r\n{])+\{?/;
+
 /** A keyword or marker at the start of a line, including the whitespace after it. */
 const lineStart = (/** @type {RegExp} */ re, /** @type {string} */ name) =>
   alias(token(prec(PREC.LINE_START, re)), name);
@@ -168,8 +172,14 @@ export default grammar({
       seq(lineStart(/@/, "@"), ...assignment($.variable_name, $.value), NL),
     variable_name: (_) => /[^\s=]+/,
 
+    // No {{variables}} in import paths or run targets: ijhttp looks for a file literally named
+    // `{{f}}`.
     import: ($) =>
-      seq(lineStart(/import[ \t\f]+/, "import"), field("path", $.path), NL),
+      seq(
+        lineStart(/import[ \t\f]+/, "import"),
+        field("path", alias(PLAIN_PATH, $.path)),
+        NL,
+      ),
 
     // run ./file.http | run #Request name (@a=1, @b={{x}},)
     run: ($) =>
@@ -184,8 +194,7 @@ export default grammar({
             optional(
               seq(
                 $.run_override,
-                repeat(seq($._run_comma, $.run_override)),
-                optional($._run_comma), // trailing comma
+                repeat(seq(alias(/[ \t\f]*,[ \t\f]*/, ","), $.run_override)),
               ),
             ),
             alias(/\)[ \t\f]*/, ")"),
@@ -193,10 +202,7 @@ export default grammar({
         ),
         NL,
       ),
-    // One token for every comma: a separate trailing-comma token clashes with it.
-    _run_comma: (_) => alias(/[ \t\f]*,[ \t\f]*/, ","),
-    run_target: ($) =>
-      repeat1(choice(token(/[^\r\n({]+/), "{", $.variable)),
+    run_target: (_) => /([^\r\n({]|\{[^\r\n({])+\{?/,
     // Name and value also stop at `,` and `)`. ijhttp ends the list at the first `)` and
     // drops the rest, and ignores every override when a value holds a bare comma.
     run_override: ($) =>
@@ -213,12 +219,13 @@ export default grammar({
     common_script: ($) =>
       seq(lineStart(/=[ \t\f]*/, "="), $.script, optional(WS), NL),
 
-    // < {% code %}  or  < file.js, before the request line
+    // < {% code %}  or  < file.js, before the request line. The space is required: ijhttp
+    // reads `<{%` as the request's URL.
     pre_request_script: ($) =>
-      seq(lineStart(/<[ \t\f]*/, "<"), $._script_or_path, NL),
+      seq(lineStart(/<[ \t\f]+/, "<"), $._script_or_path, NL),
 
     _script_or_path: ($) =>
-      choice(seq($.script, optional(WS)), field("path", $.path)),
+      choice(seq($.script, optional(WS)), field("path", alias(PLAIN_PATH, $.path))),
 
     script: ($) =>
       seq(
@@ -276,7 +283,6 @@ export default grammar({
       choice(
         field("handler", $.response_handler),
         field("output", $.output_file),
-        field("diff", $.difference_file),
       ),
 
     // Any word of uppercase letters, as in ijhttp (`PURGE` works; `get`, `M-SEARCH` and
@@ -316,7 +322,7 @@ export default grammar({
 
     // < ./file.json, inside a body
     input_file: ($) =>
-      seq(lineStart(/<[ \t\f]+/, "<"), field("path", $.path), NL),
+      seq(lineStart(/<[ \t\f]+/, "<"), field("path", alias(PLAIN_PATH, $.path)), NL),
 
     // WebSocket messages: a line that is only `===`, or `=== <action>` such as
     // `=== wait-for-server`. The reader checks the action: ijhttp only knows `wait-for-server`,
@@ -352,9 +358,6 @@ export default grammar({
         field("path", $.path),
         NL,
       ),
-
-    difference_file: ($) =>
-      seq(lineStart(/<>[ \t\f]+/, "<>"), field("path", $.path), NL),
 
     value: ($) => repeat1($._text_part),
     path: ($) => repeat1($._text_part),

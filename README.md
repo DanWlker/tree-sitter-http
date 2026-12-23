@@ -15,11 +15,11 @@ Includes highlight queries (`queries/highlights.scm`, nvim-treesitter capture na
 
 Line by line, and what a line means depends on where it is, like ijhttp's lexer. There is no external scanner and no `extras`.
 
-- **Before the request line:** blank lines, comments, `# @directive`s, `@var = value`, `import`, `run`, `= {% %}` (common script), `< {% %}` (pre-request script).
+- **Before the request line:** blank lines, comments, `# @directive`s, `@var = value`, `import`, `run`, `= {% %}` (common script), `< {% %}` (pre-request script; the space after `<` is required, as ijhttp reads `<{%` as a URL). Any number of each parse; httpog runs several pre-request scripts in file order (decided 2026-12-23), where ijhttp runs nothing when a request has two.
 - **Request line:** optional method, URL, optional HTTP version.
 - **Headers:** every line up to the first blank line.
 - **Body:** after the blank line, up to a response line or `###`.
-- **Response lines:** `> ` handler, `>> ` / `>>! ` output file, `<> ` difference file, with comments and blank lines between them.
+- **Response lines:** `> ` handler, `>> ` / `>>! ` output file, with comments and blank lines between them.
 
 ## Decisions
 
@@ -50,11 +50,11 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 12. **Where comments are allowed.** A `#` or `//` line is a comment:
     - before a request (at the top of the file or after `###`), among `@var`, `import`, `run` and script lines;
     - between the request line and the first header, and between headers;
-    - after a `>` handler or a `>>` / `>>!` / `<>` line, and between those lines.
+    - after a `>` handler or a `>>` / `>>!` line, and between those lines.
 
     It is **not** a comment, and is read as part of something else, in these places:
     - in the body, including its first line, and between the body and the first handler: body text (decision 13);
-    - at the end of a line (decided 2026-12-23: comments are whole lines only, as in spec §2.4): `Accept: a # x` has the value `a # x`, and `X: value // c` sends `value // c`; the same holds for URLs, `@var` values and other values. ijhttp differs for headers only: whitespace then `#` or `//` ends the value there, even inside quotes;
+    - at the end of a line (decided 2026-12-23: comments are whole lines only, as in spec §2.4): `Accept: a # x` has the value `a # x`, and `X: value // c` sends `value // c`; the same holds for `@var` values and other values. After a URL it's a parse error, because a URL has no spaces (decision 5). ijhttp differs for headers only: whitespace then `#` or `//` ends the value there, even inside quotes;
     - between a URL line and its indented continuation: a parse error;
     - after `###` on the same line: `### name # x` makes all of `name # x` the request's name;
     - inside `{% %}`: that's JavaScript, so `//` there is a JavaScript comment.
@@ -62,10 +62,10 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 
 ### Body
 
-14. **The body starts after the blank line and ends at a line starting with `> `, `>> `, `>>! `, `<> `, or at `###`.** Each marker needs its space, so `>y`, `>>y` and `>>!z` are text, as in ijhttp. A body line that happens to start with `> ` ends the body; put such content in a file and use `< file`.
-15. **After a handler or redirect, only more response lines, comments and blank lines may follow.** Text after them is a parse error. ijhttp silently drops it. Any number of handlers and output lines parse, in any order; httpog runs every handler and writes every output file (the spec allows one handler, and ijhttp silently uses only the first handler and the first `>>`).
+14. **The body starts after the blank line and ends at a line starting with `> `, `>> `, `>>! `, or at `###`.** Each marker needs its space, so `>y`, `>>y` and `>>!z` are text, as in ijhttp. A body line that happens to start with `> ` ends the body; put such content in a file and use `< file`.
+15. **After a handler or redirect, only more response lines, comments and blank lines may follow.** Text after them is a parse error. ijhttp silently drops it. Any number of handlers and output lines parse, in any order; httpog runs every handler and writes every output file (the spec allows one handler, and ijhttp silently uses only the first handler and the first `>>`). There is no `<>` difference-file line (decided 2026-12-23): the spec has one (§3.2.5), but the docs don't, and ijhttp's CLI ignores it, so `<> path` is body text, or an error after a handler.
 16. **`@x`, `<x` (no space), `=x` and `import …` lines in a body are text.** For `=x`, ijhttp cuts the body there; this grammar keeps the line.
-17. **`< path` in a body is an input file.** Where it goes and how its bytes join the text is the reader's job.
+17. **`< path` in a body is an input file.** Where it goes and how its bytes join the text is the reader's job. Its path takes no `{{variables}}`: `< {{dir}}/f.json` is a parse error, as in ijhttp (decided 2026-12-23; see the variables table).
 18. **`{{…}}` in any text is a variable,** including `{{}}` and `{{ }}`. What to send for an empty or undefined variable is the reader's choice. ijhttp sends both as written.
 19. **The body's kind is not decided here.** Multipart, form-urlencoded and others all parse as the same text-with-variables body. The reader decides from `Content-Type` (which can be a variable), including multipart boundaries and form newline handling.
 
@@ -87,7 +87,47 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 
 ### `run`
 
-24. **Override names and values stop at `,` and `)`.** `run #x (@a=x)y, @b=2)` and `run #x (@a=1,2, @b=3)` are parse errors. ijhttp silently drops `b` in the first and every override in the second. Commas inside `{{…}}` are fine. A trailing comma is allowed.
+24. **Override names and values stop at `,` and `)`.** `run #x (@a=x)y, @b=2)` and `run #x (@a=1,2, @b=3)` are parse errors. ijhttp silently drops `b` in the first and every override in the second. Commas inside `{{…}}` are fine. A trailing comma is a parse error (decided 2026-12-23): ijhttp silently applies no override when there is one. `{{variables}}` in a `run` target or an `import` path are parse errors too: ijhttp doesn't substitute them and looks for a file literally named `{{f}}`. A single `{` is text.
+
+### Reference tables
+
+These sum up decisions above. "ijhttp" is what the 2026.3 CLI did when run; "Docs" are the JetBrains HTTP Client help pages; "Spec" is the [HTTP Request in Editor spec](https://github.com/JetBrains/http-request-in-editor-spec/blob/ad743118c2f4edfbffea13863921cf6296198852/spec.md).
+
+**Where `{{variables}}` are parsed** (decided 2026-12-23: follow ijhttp, plus `run` override values). Spec §3.2.6: they "can be used inside request target, header fields and message body". Docs: URLs, bodies, `@var` values, and "You can also use variables in paths" for `>` and `>>`.
+
+| Place | Spec | Docs | ijhttp | This grammar |
+|---|---|---|---|---|
+| URL | yes | yes | substituted | variable |
+| Header value | yes ("header fields") | – | substituted | variable |
+| Header name | "header fields"? | – | sent as written; Java then rejects the `{` | text |
+| Body text | yes | yes | substituted | variable |
+| `@var` value | (no `@var` in the spec) | yes | substituted | variable |
+| `>>` / `>>!` path | – | yes | substituted | variable |
+| `run` override value | – | – | not substituted: `(@a={{u}})` sets `a` to `{{u}}` | variable; httpog substitutes it |
+| `< path` in a body | "message body"? | – | fails: "Failed to construct a request" | parse error |
+| `> file.js` path | – | yes (`{{$projectRoot}}/handler.js`) | the script fails to run, even with `{{$projectRoot}}` | parse error |
+| `< file.js` path | – | – | the script fails to run | parse error |
+| `import` path, `run` target | – | – | file named `{{f}}` not found | parse error |
+| `### name`, `# @name` value | – | – | the request is named `{{n}}` | text |
+
+**Where `#` and `//` comments are** (decided 2026-12-23: whole lines only, never in bodies). Spec §2.4: "before or after a request, inside the header section, or within the request body", whole lines only.
+
+| Place | Spec | Docs | ijhttp | This grammar |
+|---|---|---|---|---|
+| Before a request (top of file, after `###`) | yes | yes ("After the `###` separator, you can enter any comments") | comment | comment |
+| Between the request line and headers, between headers | yes | – | comment | comment |
+| After a handler or `>>` line, between them | yes ("after a request") | – | comment | comment |
+| A body's first lines, a multipart part's first lines | yes | shown in examples | dropped | body text, sent |
+| Other body lines | yes | – | sent | body text, sent |
+| End of a header line (`X: v // c`) | no | shown (`Content-Type: application/json // …`) | whitespace then `#` or `//` ends the value, even in quotes | part of the value |
+| End of a URL line | no | – | kept in the request line | parse error (no spaces in URLs) |
+| End of an `@var` line | no | – | part of the value | part of the value |
+| After `===` (`=== // c`) | – | shown (`===  // message separator`) | only the first message is sent | the action; the reader reports it |
+| After `###` on the same line | "A separator may contain comments" (§2.5) | – | the request's name: `### other // y` is named `other // y` | the request's name |
+| Between a URL line and its continuation | – | – | ends the request line; the indented line is then read as a header and the request fails | parse error |
+| An indented `// c` continuing a URL | – | – | URL text, spaces dropped: `/cont2` + `// c` + `/more` is sent as `/cont2//c/more` | parse error (space in the URL) |
+| Inside `{% %}` | – | – | JavaScript | JavaScript (`script_body`) |
+| `# @…` not shaped like a directive (`# @todo: x`) | – | – | unknown directive (`# @name: x` names it `: x`) | comment |
 
 ### Highlighting
 

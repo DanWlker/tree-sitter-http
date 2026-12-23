@@ -492,8 +492,13 @@
           "type": "FIELD",
           "name": "path",
           "content": {
-            "type": "SYMBOL",
-            "name": "path"
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "([^\\r\\n{]|\\{[^\\r\\n{])+\\{?"
+            },
+            "named": true,
+            "value": "path"
           }
         },
         {
@@ -576,8 +581,13 @@
                             "type": "SEQ",
                             "members": [
                               {
-                                "type": "SYMBOL",
-                                "name": "_run_comma"
+                                "type": "ALIAS",
+                                "content": {
+                                  "type": "PATTERN",
+                                  "value": "[ \\t\\f]*,[ \\t\\f]*"
+                                },
+                                "named": false,
+                                "value": ","
                               },
                               {
                                 "type": "SYMBOL",
@@ -585,18 +595,6 @@
                               }
                             ]
                           }
-                        },
-                        {
-                          "type": "CHOICE",
-                          "members": [
-                            {
-                              "type": "SYMBOL",
-                              "name": "_run_comma"
-                            },
-                            {
-                              "type": "BLANK"
-                            }
-                          ]
                         }
                       ]
                     },
@@ -643,37 +641,9 @@
         }
       ]
     },
-    "_run_comma": {
-      "type": "ALIAS",
-      "content": {
-        "type": "PATTERN",
-        "value": "[ \\t\\f]*,[ \\t\\f]*"
-      },
-      "named": false,
-      "value": ","
-    },
     "run_target": {
-      "type": "REPEAT1",
-      "content": {
-        "type": "CHOICE",
-        "members": [
-          {
-            "type": "TOKEN",
-            "content": {
-              "type": "PATTERN",
-              "value": "[^\\r\\n({]+"
-            }
-          },
-          {
-            "type": "STRING",
-            "value": "{"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "variable"
-          }
-        ]
-      }
+      "type": "PATTERN",
+      "value": "([^\\r\\n({]|\\{[^\\r\\n({])+\\{?"
     },
     "run_override": {
       "type": "SEQ",
@@ -822,7 +792,7 @@
               "value": 3,
               "content": {
                 "type": "PATTERN",
-                "value": "<[ \\t\\f]*"
+                "value": "<[ \\t\\f]+"
               }
             }
           },
@@ -883,8 +853,13 @@
           "type": "FIELD",
           "name": "path",
           "content": {
-            "type": "SYMBOL",
-            "name": "path"
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "([^\\r\\n{]|\\{[^\\r\\n{])+\\{?"
+            },
+            "named": true,
+            "value": "path"
           }
         }
       ]
@@ -1445,14 +1420,6 @@
             "type": "SYMBOL",
             "name": "output_file"
           }
-        },
-        {
-          "type": "FIELD",
-          "name": "diff",
-          "content": {
-            "type": "SYMBOL",
-            "name": "difference_file"
-          }
         }
       ]
     },
@@ -1811,8 +1778,13 @@
           "type": "FIELD",
           "name": "path",
           "content": {
-            "type": "SYMBOL",
-            "name": "path"
+            "type": "ALIAS",
+            "content": {
+              "type": "PATTERN",
+              "value": "([^\\r\\n{]|\\{[^\\r\\n{])+\\{?"
+            },
+            "named": true,
+            "value": "path"
           }
         },
         {
@@ -2052,55 +2024,6 @@
               "value": ">>"
             }
           ]
-        },
-        {
-          "type": "FIELD",
-          "name": "path",
-          "content": {
-            "type": "SYMBOL",
-            "name": "path"
-          }
-        },
-        {
-          "type": "TOKEN",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "STRING",
-                "value": "\n"
-              },
-              {
-                "type": "STRING",
-                "value": "\r\n"
-              },
-              {
-                "type": "STRING",
-                "value": "\r"
-              }
-            ]
-          }
-        }
-      ]
-    },
-    "difference_file": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "ALIAS",
-          "content": {
-            "type": "TOKEN",
-            "content": {
-              "type": "PREC",
-              "value": 3,
-              "content": {
-                "type": "PATTERN",
-                "value": "<>[ \\t\\f]+"
-              }
-            }
-          },
-          "named": false,
-          "value": "<>"
         },
         {
           "type": "FIELD",
