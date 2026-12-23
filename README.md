@@ -54,7 +54,7 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 
     It is **not** a comment, and is read as part of something else, in these places:
     - in the body, including its first line, and between the body and the first handler: body text (decision 13);
-    - at the end of a line: `Accept: a # x` has the value `a # x`; the same holds for URLs, `@var` values and other values;
+    - at the end of a line (decided 2026-12-23: comments are whole lines only, as in spec §2.4): `Accept: a # x` has the value `a # x`, and `X: value // c` sends `value // c`; the same holds for URLs, `@var` values and other values. ijhttp differs for headers only: whitespace then `#` or `//` ends the value there, even inside quotes;
     - between a URL line and its indented continuation: a parse error;
     - after `###` on the same line: `### name # x` makes all of `name # x` the request's name;
     - inside `{% %}`: that's JavaScript, so `//` there is a JavaScript comment.
@@ -63,7 +63,7 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 ### Body
 
 14. **The body starts after the blank line and ends at a line starting with `> `, `>> `, `>>! `, `<> `, or at `###`.** Each marker needs its space, so `>y`, `>>y` and `>>!z` are text, as in ijhttp. A body line that happens to start with `> ` ends the body; put such content in a file and use `< file`.
-15. **After a handler or redirect, only more response lines, comments and blank lines may follow.** Text after them is a parse error. ijhttp silently drops it.
+15. **After a handler or redirect, only more response lines, comments and blank lines may follow.** Text after them is a parse error. ijhttp silently drops it. Any number of handlers and output lines parse, in any order; httpog runs every handler and writes every output file (the spec allows one handler, and ijhttp silently uses only the first handler and the first `>>`).
 16. **`@x`, `<x` (no space), `=x` and `import …` lines in a body are text.** For `=x`, ijhttp cuts the body there; this grammar keeps the line.
 17. **`< path` in a body is an input file.** Where it goes and how its bytes join the text is the reader's job.
 18. **`{{…}}` in any text is a variable,** including `{{}}` and `{{ }}`. What to send for an empty or undefined variable is the reader's choice. ijhttp sends both as written.
@@ -71,7 +71,7 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 
 ### WebSocket messages
 
-20. **`===` message separators exist only in `WEBSOCKET` request bodies.** A line that is only `===` separates messages. `=== <action>` is a separator with an action, such as `=== wait-for-server`, which waits for a server message. Any action parses; the reader reports unknown ones (ijhttp only knows `wait-for-server`, and for anything else sends `=== ` and silently drops the rest of the body). `===text` with no space is text. In other bodies, including `GRAPHQL ws://…`, a `===` line is text, as the spec says (§3.2.3 has no `===`). ijhttp treats `===` as a separator in every body: in a POST it joins `===` to the line before (`Title\n===` becomes `Title===`), and in a GraphQL body it silently drops everything after the first `===`.
+20. **`===` message separators exist only in `WEBSOCKET` request bodies.** A line that is only `===` separates messages. `=== <action>` is a separator with an action, such as `=== wait-for-server`, which waits for a server message. Any action parses; the reader reports unknown ones (ijhttp only knows `wait-for-server`, and for anything else sends `=== ` and silently drops the rest of the body). `===text` with no space is text. In other bodies, including `GRAPHQL ws://…`, a `===` line is text, as the spec says (§3.2.3 has no `===`). ijhttp treats `===` as a separator in every body: in a POST it joins `===` to the line before (`Title\n===` becomes `Title===`), and in a GraphQL body it silently drops everything after the first `===`. Text after `===` is always the action, so `=== // c` and `=== wait-for-server // c` have unknown actions the reader reports (decided 2026-12-23). The JetBrains docs' WebSocket example uses such comments; in ijhttp it then sends only the first message, silently.
 **Why WebSocket messages are parsed here, but multipart and form bodies aren't.** The rule is: the grammar parses what belongs to the `.http` format itself and can be decided from the text in front of it; standard HTTP content is passed through as text for the reader.
 
 - `===` and `=== wait-for-server` are `.http` syntax. No HTTP or WebSocket standard has them; they are instructions to the client. And whether they apply is decided by a literal word the parser has already read: the `WEBSOCKET` method at the start of the request line. So the grammar can split the messages, and editors can highlight separators and their actions.

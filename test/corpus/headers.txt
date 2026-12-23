@@ -77,3 +77,14 @@ GET http://h
       url: (url)
       (ERROR
         (header_name)))))
+
+========================================
+Folded header (value continued on an indented line) is an error
+:error
+========================================
+GET http://h
+X-Fold: first
+  second
+Accept: a
+
+---
