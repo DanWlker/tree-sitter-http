@@ -167,6 +167,7 @@ GET http://h
 
 ========================================
 Script ending in % before %} is an error
+:error
 ========================================
 GET http://h
 
@@ -174,13 +175,17 @@ GET http://h
 
 ---
 
-(document
-  (section
-    (request
-      (method)
-      (url)
-      (response_handler
-        (script
-          (script_body)
-          (ERROR
-            (UNEXPECTED '%')))))))
+========================================
+Unclosed script stops at ### with an error
+:error
+========================================
+GET http://a
+
+> {% client.log(1)
+
+###
+GET http://b
+
+> {% x %}
+
+---

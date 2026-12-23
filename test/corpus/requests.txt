@@ -264,3 +264,40 @@ GET http://h/b HTTP/1.1 (Prior Knowledge)
       method: (method)
       url: (url)
       version: (http_version))))
+
+========================================
+Spaces at the end of a URL line before its continuation
+========================================
+GET http://h 
+  /api	
+  /html
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url))))
+
+========================================
+Script lines may start with # or ##
+========================================
+GET http://h
+
+> {%
+#x
+## y
+a %= 1
+%}
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      handler: (response_handler
+        (script
+          body: (script_body))))))

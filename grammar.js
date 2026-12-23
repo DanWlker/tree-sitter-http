@@ -69,6 +69,9 @@ const requestOf = (
 const bodyOf = (/** @type {RuleOrLiteral} */ line) =>
   prec.right(seq(line, repeat(choice(line, prec(1, NL)))));
 
+// One character of a script, or a run of `%` not followed by `}`, within a line.
+const SCRIPT_CHAR = String.raw`[^%\r\n]|%+[^%}\r\n]`;
+
 /** A keyword or marker at the start of a line, including the whitespace after it. */
 const lineStart = (/** @type {RegExp} */ re, /** @type {string} */ name) =>
   alias(token(prec(PREC.LINE_START, re)), name);
@@ -202,8 +205,23 @@ export default grammar({
         "%}",
       ),
     // Up to the first `%}`, as in ijhttp. A script ending in `%` (`7 %%}`) is an error here,
-    // and a JS syntax error in ijhttp.
-    script_body: (_) => /([^%]|%+[^%}])+/,
+    // and a JS syntax error in ijhttp. Read a line at a time so a line starting with `###` is
+    // an error: the spec (§3.2.4) bars `###` in a script, and without this an unclosed `{%`
+    // would run on to the next request's `%}`.
+    script_body: ($) =>
+      choice(
+        seq($._script_text, repeat(seq($._script_newline, optional($._script_line)))),
+        repeat1(seq($._script_newline, optional($._script_line))),
+      ),
+    // Text up to the end of the line or `%}`.
+    _script_text: (_) => new RegExp(`(${SCRIPT_CHAR})+`),
+    // Any `%`s at the end of a line go with its newline, so `%}` is never split.
+    _script_newline: (_) => /%*(\r?\n|\r)/,
+    // Like _script_text, but can't start with `###`: no script token matches it, so it's an error.
+    _script_line: (_) =>
+      new RegExp(
+        `(##?[^#%\\r\\n]|##?%+[^%}\\r\\n]|[^#%\\r\\n]|%+[^%}\\r\\n])(${SCRIPT_CHAR})*|##?`,
+      ),
 
     // `WEBSOCKET` requests get their own body, the only one with `===` message separators.
     request: ($) =>
@@ -252,7 +270,7 @@ export default grammar({
 
     // The URL has no spaces (spec §3.2.1): `GET http://h/a b` is an error. ijhttp would send
     // `a%20b`. Indented lines continue it.
-    url: ($) => seq($._url_line, repeat(seq(NL, WS, $._url_line))),
+    url: ($) => seq($._url_line, repeat(seq(optional(WS), NL, WS, $._url_line))),
     _url_line: ($) => repeat1(choice(token(/[^\s{]+/), "{", $.variable)),
 
     header: ($) =>

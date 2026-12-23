@@ -880,8 +880,78 @@
       ]
     },
     "script_body": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_script_text"
+            },
+            {
+              "type": "REPEAT",
+              "content": {
+                "type": "SEQ",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "_script_newline"
+                  },
+                  {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "_script_line"
+                      },
+                      {
+                        "type": "BLANK"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "REPEAT1",
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "_script_newline"
+              },
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "_script_line"
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "_script_text": {
       "type": "PATTERN",
-      "value": "([^%]|%+[^%}])+"
+      "value": "([^%\\r\\n]|%+[^%}\\r\\n])+"
+    },
+    "_script_newline": {
+      "type": "PATTERN",
+      "value": "%*(\\r?\\n|\\r)"
+    },
+    "_script_line": {
+      "type": "PATTERN",
+      "value": "(##?[^#%\\r\\n]|##?%+[^%}\\r\\n]|[^#%\\r\\n]|%+[^%}\\r\\n])([^%\\r\\n]|%+[^%}\\r\\n])*|##?"
     },
     "request": {
       "type": "PREC_RIGHT",
@@ -1296,6 +1366,18 @@
           "content": {
             "type": "SEQ",
             "members": [
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "PATTERN",
+                    "value": "[ \\t\\f]+"
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              },
               {
                 "type": "TOKEN",
                 "content": {

@@ -490,6 +490,11 @@
     }
   },
   {
+    "type": "script_body",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "section",
     "named": true,
     "fields": {},
@@ -678,10 +683,6 @@
   {
     "type": "run",
     "named": false
-  },
-  {
-    "type": "script_body",
-    "named": true
   },
   {
     "type": "variable_expression",
