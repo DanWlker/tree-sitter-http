@@ -323,7 +323,8 @@ export default grammar({
     method: (_) => token(prec(PREC.REQUEST_LINE, /[A-Z]+[ \t\f]+/)),
 
     // Any `HTTP/<version>` with an optional `(mode)`, like `HTTP/2 (Prior Knowledge)`.
-    // The reader reports versions it doesn't support.
+    // Which versions are supported is up to the client: httpog checks them when it runs the
+    // request.
     http_version: (_) =>
       token(prec(PREC.REQUEST_LINE, /HTTP\/[0-9][^\s]*( \([^)\r\n]*\))?/)),
 
