@@ -9,14 +9,15 @@ Includes highlight queries (`queries/highlights.scm`, nvim-treesitter capture na
 - `tree-sitter generate`, then `tree-sitter test`.
 - `test/corpus/bodies.txt` uses `|||`-suffixed test delimiters, because its cases contain `===` lines. `tree-sitter test --update` strips the suffixes, so edit that file by hand.
 - The tree-sitter CLI caches each compiled grammar by name (`~/.cache/tree-sitter/lib/http.so`). When comparing against another copy of this grammar, build each with `tree-sitter build -o X.so` and parse with `--lib-path X.so --lang-name http`.
+- **Trap when adding GLR paths:** if one parse path can't take a `###` separator at some point, the lexer reads `### name` there as a `#` comment, and that path can win, silently merging two sections. It happened in both prototypes of a "request or no directives" section rule (2026-12-23). The corpus test "Variables and comments, then ###, then a request: two sections" guards against it; check new conflicts with files that have `###` after `@var` lines and comments.
 - Go binding: needs `CGO_ENABLED=1`. Go doesn't notice when `src/parser.c` changes (it is pulled in by `#include`), so use `go build -a` / `go test -a` after `tree-sitter generate`.
 
 ## How it parses
 
 Line by line, and what a line means depends on where it is, like ijhttp's lexer. There is no external scanner and no `extras`.
 
-- **Before the request line:** blank lines, comments, `# @directive`s, `@var = value`, `import`, `run`, `= {% %}` (common script), `< {% %}` (pre-request script; the space after `<` is required, as ijhttp reads `<{%` as a URL). Any number of each parse; httpog runs several pre-request scripts in file order (decided 2026-12-23), where ijhttp runs nothing when a request has two.
-- **Request line:** optional method, URL, optional HTTP version.
+- **Before the request line:** blank lines, comments, `# @directive`s, `@var = value`, `import`, `run`, `= {% %}` (common script), `< {% %}` (pre-request script; the space after `<` is required, as ijhttp reads `<{%` as a URL. `<./pre.js` with no space is likewise a URL, as in ijhttp: kept, decided 2026-12-24). Any number of each parse; httpog runs several pre-request scripts in file order (decided 2026-12-23), where ijhttp runs nothing when a request has two.
+- **Request line:** optional method, URL, optional HTTP version, then any other text as `unexpected_text` (decision 5).
 - **Headers:** every line up to the first blank line.
 - **Body:** after the blank line, up to a response line or `###`.
 - **Response lines:** `> ` handler, `>> ` / `>>! ` output file, with comments and blank lines between them.
@@ -34,7 +35,7 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 
 3. **Method: any word of uppercase letters.** The spec lists nine methods. ijhttp accepts any uppercase word (`PURGE`, `A`); `get`, `Get`, `M-SEARCH` and `FOO2` are not methods there, and become part of the URL. This grammar does the same.
 4. **The `method` node includes the whitespace after it.** Tree-sitter's lexer prefers higher precedence over a longer match and has no lookahead, so this is how `GETTER.com/x` stays a URL. Readers trim it. A missing method means GET (spec §3.2.1); the reader applies that.
-5. **No spaces in the URL** (spec §3.2.1). `GET http://h/a b` is a parse error. ijhttp would send `a%20b`.
+5. **No spaces in the URL** (spec §3.2.1). In `GET http://h/a b`, the `b` is an `unexpected_text` node, which the reader reports as an error. ijhttp would send `a%20b`. It's a node, not a parse error, because tree-sitter couldn't recover from an error inside the URL: it read the next `### name` as more junk, and the section after it vanished up to the next blank line (decided 2026-12-30). Any other line read as a request line gets the same node, such as a misplaced `import other.http` (URL `import`) or `<{% a %}` with no space (URL `<{%`), so the reader's message mustn't assume the first word was meant as a URL.
 6. **Multi-line URLs:** indented lines continue the URL. Spaces at the end of a URL line are allowed (spec §4.2); ijhttp accepts them too.
 7. **HTTP version: any `HTTP/<digit>…` with an optional `(mode)`.** The reader accepts `HTTP/1.1`, `HTTP/2` and `HTTP/2 (Prior Knowledge)` and reports the rest. ijhttp leaves `HTTP/3` and `HTTP/1.0` inside the URL (sending `/x%20HTTP/3`) and ignores other unknown versions.
 
@@ -49,14 +50,14 @@ Line by line, and what a line means depends on where it is, like ijhttp's lexer.
 11. **`# @name value`, `# @name = value` and `# @name` are directives.** Any other line starting with `# @` or `// @` is a comment: `# @todo: fix this`, `# @`, `// @see(http://x)`, `# @name: x`. ijhttp differs on the last kind: it reads `# @name: x` as a directive with the value `: x`, and ignores directive names it doesn't know. A directive goes directly above its request, in the same section, as every docs example shows (decided 2026-12-23). Above an `import` or `=` line it's a parse error; in a section with no request (for example above a `###`) it parses, and the reader warns that it applies to nothing. Each section is read on its own, as if it were a separate file. After the request line it's a comment (decision 12). ijhttp instead carries top-of-file directives to the first request, even across `###`, overriding its `### name`; neither the docs nor the spec describe that.
 12. **Where comments are allowed.** A `#` or `//` line is a comment:
     - before a request (at the top of the file or after `###`), among `@var`, `import`, `run` and script lines;
-    - between the request line and the first header, and between headers. Here a directive-shaped line (`# @no-redirect`) is a comment too (decided 2026-12-23): directives go above the request, and ijhttp ignores one here (checked: the redirect was still followed). Directives go only above the request line;
+    - between the request line and the first header, and between headers. Here a directive-shaped line (`# @no-redirect`) is a comment too (decided 2026-12-23): directives go above the request, and ijhttp ignores one here (checked: the redirect was still followed). Directives go only above the request line, and httpog doesn't warn about one here (decided 2026-12-24);
     - after a `>` handler or a `>>` / `>>!` line, and between those lines. Here too a directive-shaped line is a comment (decided 2026-12-23).
 
     In short, within a section a `# @…` line before the request line is a directive and one after it is a comment. A section with directives but no request parses; the reader warns that they apply to nothing.
 
     It is **not** a comment, and is read as part of something else, in these places:
     - in the body, including its first line, and between the body and the first handler: body text (decision 13);
-    - at the end of a line (decided 2026-12-23: comments are whole lines only, as in spec §2.4): `Accept: a # x` has the value `a # x`, and `X: value // c` sends `value // c`; the same holds for `@var` values and other values. After a URL it's a parse error, because a URL has no spaces (decision 5). ijhttp differs for headers only: whitespace then `#` or `//` ends the value there, even inside quotes;
+    - at the end of a line (decided 2026-12-23: comments are whole lines only, as in spec §2.4): `Accept: a # x` has the value `a # x`, and `X: value // c` sends `value // c`; the same holds for `@var` values and other values. After a URL it's `unexpected_text`, because a URL has no spaces (decision 5). ijhttp differs for headers only: whitespace then `#` or `//` ends the value there, even inside quotes;
     - between a URL line and its indented continuation: a parse error;
     - after `###` on the same line: `### name # x` makes all of `name # x` the request's name;
     - inside `{% %}`: that's JavaScript, so `//` there is a JavaScript comment.
@@ -122,12 +123,12 @@ These sum up decisions above. "ijhttp" is what the 2026.3 CLI did when run; "Doc
 | A body's first lines, a multipart part's first lines | yes | shown in examples | dropped | body text, sent |
 | Other body lines | yes | – | sent | body text, sent |
 | End of a header line (`X: v // c`) | no | shown (`Content-Type: application/json // …`) | whitespace then `#` or `//` ends the value, even in quotes | part of the value |
-| End of a URL line | no | – | kept in the request line | parse error (no spaces in URLs) |
+| End of a URL line | no | – | kept in the request line | `unexpected_text`, an error (no spaces in URLs) |
 | End of an `@var` line | no | – | part of the value | part of the value |
 | After `===` (`=== // c`) | – | shown (`===  // message separator`) | only the first message is sent | the action; the reader reports it |
 | After `###` on the same line | "A separator may contain comments" (§2.5) | – | the request's name: `### other // y` is named `other // y` | the request's name |
 | Between a URL line and its continuation | – | – | ends the request line; the indented line is then read as a header and the request fails | parse error |
-| An indented `// c` continuing a URL | – | – | URL text, spaces dropped: `/cont2` + `// c` + `/more` is sent as `/cont2//c/more` | parse error (space in the URL) |
+| An indented `// c` continuing a URL | – | – | URL text, spaces dropped: `/cont2` + `// c` + `/more` is sent as `/cont2//c/more` | `unexpected_text`, an error (space in the URL) |
 | Inside `{% %}` | – | – | JavaScript | JavaScript (`script_body`) |
 | `# @…` not shaped like a directive (`# @todo: x`) | – | – | unknown directive (`# @name: x` names it `: x`) | comment |
 

@@ -360,6 +360,10 @@
         {
           "type": "comment",
           "named": true
+        },
+        {
+          "type": "unexpected_text",
+          "named": true
         }
       ]
     }
@@ -663,6 +667,10 @@
   },
   {
     "type": "run_target",
+    "named": true
+  },
+  {
+    "type": "unexpected_text",
     "named": true
   },
   {

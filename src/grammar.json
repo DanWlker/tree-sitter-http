@@ -1505,6 +1505,27 @@
           "type": "CHOICE",
           "members": [
             {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "PATTERN",
+                  "value": "[ \\t\\f]+"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "unexpected_text"
+                }
+              ]
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
               "type": "PATTERN",
               "value": "[ \\t\\f]+"
             },
@@ -1577,6 +1598,10 @@
           "value": "HTTP\\/[0-9][^\\s]*( \\([^)\\r\\n]*\\))?"
         }
       }
+    },
+    "unexpected_text": {
+      "type": "PATTERN",
+      "value": "[^\\s][^\\r\\n]*"
     },
     "url": {
       "type": "SEQ",

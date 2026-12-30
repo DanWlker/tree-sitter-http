@@ -305,6 +305,7 @@ export default grammar({
       seq(
         field("url", $.url),
         optional(seq(WS, field("version", $.http_version))),
+        optional(seq(WS, $.unexpected_text)),
         optional(WS),
         NL,
       ),
@@ -326,8 +327,13 @@ export default grammar({
     http_version: (_) =>
       token(prec(PREC.REQUEST_LINE, /HTTP\/[0-9][^\s]*( \([^)\r\n]*\))?/)),
 
-    // The URL has no spaces (spec §3.2.1): `GET http://h/a b` is an error. ijhttp would send
-    // `a%20b`. Indented lines continue it.
+    // Anything after the URL that isn't a version, such as the `b` in `GET http://h/a b`. The
+    // reader reports it. As a node rather than a parse error, it keeps error recovery from
+    // swallowing the next `###` (decision 5).
+    unexpected_text: (_) => /[^\s][^\r\n]*/,
+
+    // The URL has no spaces (spec §3.2.1): in `GET http://h/a b`, `b` is unexpected_text.
+    // ijhttp would send `a%20b`. Indented lines continue it.
     url: ($) => seq($._url_line, repeat(seq(optional(WS), NL, WS, $._url_line))),
     _url_line: ($) => repeat1(choice(token(/[^\s{]+/), "{", $.variable)),
 

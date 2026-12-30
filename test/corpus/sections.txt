@@ -150,12 +150,20 @@ run ./x{.http
 
 ========================================
 Pre-request script needs a space after <
-:error
 ========================================
 <{% a %}
 GET http://h
 
 ---
+
+(document
+  (section
+    (request
+      url: (url)
+      (unexpected_text)
+      header: (header
+        name: (header_name)
+        value: (value)))))
 
 ========================================
 Common script
@@ -225,25 +233,40 @@ Blank lines and comments only
 
 ========================================
 import after a variable is an error
-:error
 ========================================
 @a = 1
 import other.http
 
 ---
 
+(document
+  (section
+    (file_variable
+      name: (variable_name)
+      value: (value))
+    (request
+      url: (url)
+      (unexpected_text))))
+
 ========================================
 import after a common script is an error
-:error
 ========================================
 = {% a %}
 import other.http
 
 ---
 
+(document
+  (common_script
+    (script
+      body: (script_body)))
+  (section
+    (request
+      url: (url)
+      (unexpected_text))))
+
 ========================================
 import or = after ### is an error
-:error
 ========================================
 ### first
 GET http://h
@@ -252,6 +275,19 @@ GET http://h
 = {% a %}
 
 ---
+
+(document
+  (section
+    (separator
+      name: (separator_name))
+    (request
+      method: (method)
+      url: (url)))
+  (section
+    (separator)
+    (request
+      url: (url)
+      (unexpected_text))))
 
 ========================================
 Comments among imports and common scripts
@@ -328,13 +364,24 @@ GET http://h
 
 ========================================
 Directive above an import is an error
-:error
 ========================================
 # @name named
 import other.http
 GET http://h
 
 ---
+
+(document
+  (section
+    (directive
+      name: (directive_name)
+      value: (directive_value))
+    (request
+      url: (url)
+      (unexpected_text)
+      header: (header
+        name: (header_name)
+        value: (value)))))
 
 ========================================
 Unclosed pre-request script ends at ###; the next request still parses

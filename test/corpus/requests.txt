@@ -53,12 +53,44 @@ GET http://localhost/x HTTP/2 (Prior Knowledge)
 
 ========================================
 URL with a space is an error
-:error
 ========================================
 GET http://h/a b?q=x y HTTP/1.1
 
 ---
 
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      (unexpected_text))))
+
+
+========================================
+Text after the URL keeps the next section
+========================================
+GET http://y z
+A: b
+### two
+GET http://two
+
+---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      (unexpected_text)
+      header: (header
+        name: (header_name)
+        value: (value))))
+  (section
+    (separator
+      name: (separator_name))
+    (request
+      method: (method)
+      url: (url))))
 
 ========================================
 Multi-line URL
@@ -193,11 +225,17 @@ GEThttp://h/xHTTP/1.1
 
 ========================================
 HTTP/ without a digit is an error
-:error
 ========================================
 GET http://h HTTP/.
 
 ---
+
+(document
+  (section
+    (request
+      method: (method)
+      url: (url)
+      (unexpected_text))))
 
 ========================================
 Any uppercase word is a method
